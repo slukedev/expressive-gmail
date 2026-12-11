@@ -101,7 +101,8 @@ export function isSafeLink(href: string) {
 export function cleanPaste(html: string): string {
   const safe = DOMPurify.sanitize(html, { ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'colspan', 'rowspan'], RETURN_DOM_FRAGMENT: true });
   const root = document.createElement('div');
-  root.append(safe);
+  // Null when the input can't be sanitized at all; then nothing is pasted.
+  if (safe) root.append(safe);
 
   // Google Docs wraps the whole paste in <b style="font-weight:normal" id="docs-internal-guid-...">.
   for (const el of [...root.querySelectorAll<HTMLElement>('b, strong')]) {
