@@ -15,7 +15,7 @@ import { prefetchScope, switchScope } from '../accounts/switch';
 import { openNewCircle } from '../accounts/newCircle';
 import { DelegatedMenuGroup, useDelegated } from '../accounts/Delegated';
 
-const SOURCE_LABEL = { session: 'Signed in through Gmail', api: 'Connected with the Gmail API', demo: import.meta.env.DEV ? 'Demo mailbox' : 'Signed in through Gmail' };
+const SOURCE_LABEL = { session: 'Signed in through Gmail', demo: import.meta.env.DEV ? 'Demo mailbox' : 'Signed in through Gmail' };
 
 function Trailing({ scope, unread }: { scope: ScopeId; unread?: number }) {
   const current = useAccounts((s) => s.scope);

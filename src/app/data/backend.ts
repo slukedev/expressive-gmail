@@ -15,7 +15,7 @@ import type {
 } from './types';
 import type { GeminiProgress, GeminiRequest, GeminiResult, GeminiStatus } from './gemini';
 
-export type BackendKind = 'demo' | 'session' | 'api';
+export type BackendKind = 'demo' | 'session';
 
 /** Every mail source implements this. Plain JSON in and out, so the session backend can live in the content script behind a port. */
 export interface MailBackend {

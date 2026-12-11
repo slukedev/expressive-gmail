@@ -16,15 +16,6 @@ body:
       description: How you'd like it to work. Sketches and screenshots of other apps are welcome.
     validations:
       required: true
-  - type: dropdown
-    id: source
-    attributes:
-      label: Mail source it matters for
-      multiple: true
-      options:
-        - Gmail session
-        - Gmail API
-        - Any
   - type: textarea
     id: extra
     attributes:
