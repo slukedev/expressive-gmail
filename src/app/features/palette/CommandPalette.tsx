@@ -16,6 +16,7 @@ import { Icon } from '../../ui/Icon';
 import { ariaShortcut, currentShortcut } from '../../ui/shortcut';
 import { snack } from '../../ui/Snackbar';
 import { DateTimeDialog } from '../snooze/DateTimeDialog';
+import { supersedeFocus } from '../shortcuts/focus';
 import { findThread } from '../../data/client';
 import { actionItems, contextItems, goItems, labelGoItems, pageItems, runSearch, settingItems, type Env } from './commands';
 import { readContext } from './context';
@@ -49,13 +50,19 @@ export function CommandPalette() {
   useEffect(
     () =>
       useUi.subscribe((s, prev) => {
-        if (s.palette && !prev.palette) returnTo.current = document.activeElement;
+        if (!s.palette || prev.palette) return;
+        returnTo.current = document.activeElement;
+        // A j or k still waiting for its row to draw would land after the palette opens and take its focus.
+        supersedeFocus();
       }),
     [],
   );
   const finalFocus = useCallback(() => {
     const el = returnTo.current;
     returnTo.current = null;
+    // A command that put focus somewhere (Ask Gemini's text field) did so before the palette finished closing; leave it there.
+    const now = document.activeElement;
+    if (now instanceof HTMLElement && now !== document.body && !now.closest('.palette')) return false;
     if (el instanceof HTMLElement && el !== document.body && el.isConnected && el.getClientRects().length) return el;
     return document.querySelector<HTMLElement>('.list-scroll .row[data-cursor]') ?? true;
   }, []);

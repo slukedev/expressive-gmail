@@ -89,9 +89,12 @@ for (const [size, zoom] of [
     const row = app.locator('.thread-list').getByRole('listitem').filter({ hasText: 'I GOT IT' }).first();
     await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const at = await point(page, row);
-    await page.mouse.click(at.x, at.y, { button: 'right' });
     const context = app.getByRole('menu').first();
-    await expect(context).toBeVisible();
+    // On a busy machine the first right-click can land while the account menu is still letting go; where the menu opens is what this checks.
+    await expect(async () => {
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await expect(context).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
     await expect.poll(async () => {
       const m = await rect(context);
       const x = at.x / zoom;
