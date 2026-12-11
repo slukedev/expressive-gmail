@@ -78,7 +78,7 @@ type GeminiBlock =
   | 'plan'
   /** Gmail's "Smart features" setting is off; Gemini in Gmail needs it. */
   | 'smart-features'
-  /** The Gmail API source, or another account in session mode. */
+  /** A mailbox with no Gmail page to ask, such as a backend without Gemini. */
   | 'connection'
   /** Signed out, another language, or Gmail changed. */
   | 'page';

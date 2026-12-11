@@ -44,7 +44,7 @@ export interface Connected {
 }
 
 /** And the directory of the other accounts. */
-export async function createBackend(choice: BackendChoice, settings: Settings): Promise<Connected> {
+export async function createBackend(choice: BackendChoice): Promise<Connected> {
   // The demo mailbox is for development only; release builds leave it out, and a saved 'demo' choice uses the session.
   if (import.meta.env.DEV && (!inExtension || choice === 'demo')) {
     const { createDemoBackend, createDemoDirectory } = await import('./data/demo');
@@ -72,12 +72,6 @@ export async function createBackend(choice: BackendChoice, settings: Settings): 
         ...(failing === 'studio' || failing === 'makes' ? { failing } : {}),
       }),
     };
-  }
-  if (choice === 'api') {
-    const { createApiBackend, createTokenProvider, setClientId } = await import('./data/api');
-    if (settings.oauthClientId) await setClientId(settings.oauthClientId);
-    const home = createApiBackend(createTokenProvider());
-    return { home, directory: singleAccountDirectory(home) };
   }
   if (!embedded) {
     throw new BackendError('Open Gmail to use your account. Session mode runs inside mail.google.com.', 'session-unavailable');

@@ -1,5 +1,3 @@
-import { handleOAuthMessage, isOAuthMessage, getBackgroundToken } from '../background/oauth';
-import { SNOOZE_ALARM, wakeSnoozed } from '../app/data/api';
 import { listAccountsWithSlots } from '../session/accounts';
 import { photoData } from '../session/account';
 import { isThumbnailUrl } from '../session/thumbnails';
@@ -74,9 +72,7 @@ export default defineBackground(() => {
         .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
       return true;
     }
-    if (!isOAuthMessage(message)) return false;
-    void handleOAuthMessage(message).then(sendResponse);
-    return true;
+    return false;
   });
 
   browser.notifications?.onClicked.addListener((id) => {
@@ -151,20 +147,6 @@ export default defineBackground(() => {
     });
   }
 
-  // API mode emulates snooze. Created once: recreating it on every wake restarts its minute, so a busy extension never sees it fire.
-  void browser.alarms.get(SNOOZE_ALARM).then((alarm) => {
-    if (!alarm) void browser.alarms.create(SNOOZE_ALARM, { periodInMinutes: 1 });
-  });
-  browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name !== SNOOZE_ALARM) return;
-    void browser.storage.local.get('bg.settings.v1').then(async (s) => {
-      const settings = s['bg.settings.v1'] as { backend?: string } | undefined;
-      if (settings?.backend !== 'api') return;
-      try {
-        await wakeSnoozed((o) => getBackgroundToken(o));
-      } catch {
-        // No silent token right now; the next alarm tries again.
-      }
-    });
-  });
+  // The removed Gmail API source left a one-minute alarm behind; without this it would keep waking the worker.
+  void browser.alarms?.clear('bg.api.wakeSnoozed').catch(() => undefined);
 });

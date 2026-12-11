@@ -94,8 +94,7 @@ export interface Settings {
   railExpanded: boolean;
   /** Read through `resolveSidebar`. */
   sidebar: SidebarPrefs;
-  backend: 'session' | 'api' | 'demo';
-  oauthClientId: string;
+  backend: 'session' | 'demo';
   splits: Split[];
   templates: Template[];
   pageSize: 25 | 50 | 100;
@@ -176,7 +175,6 @@ export const DEFAULT_SETTINGS: Settings = {
   railExpanded: true,
   sidebar: DEFAULT_SIDEBAR,
   backend: 'session',
-  oauthClientId: '',
   splits: [],
   templates: [],
   pageSize: 50,
@@ -263,6 +261,9 @@ export function fromStorage(stored: unknown): Settings {
   // Before there was a custom swatch, a picked colour lived only in the seed.
   const seed = out.seed as string;
   if (!('customSeed' in stored) && !isPresetSeed(seed) && !(out.wallpaperColors as string[]).includes(seed)) out.customSeed = normalizeHex(seed) ?? '';
+  // The Gmail API source is gone: a saved choice of it, and its client ID, give way to the session.
+  if (out.backend !== 'session' && out.backend !== 'demo') out.backend = DEFAULT_SETTINGS.backend;
+  delete out.oauthClientId;
   if (out.startView !== 'inbox' && out.startView !== 'all') out.startView = DEFAULT_SETTINGS.startView;
   if (!['count', 'dot', 'off'].includes(out.appBadge as string)) out.appBadge = DEFAULT_SETTINGS.appBadge;
   out.tabIcon = cleanTabIcon(out.tabIcon) ?? DEFAULT_SETTINGS.tabIcon;

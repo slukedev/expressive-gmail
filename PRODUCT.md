@@ -20,21 +20,20 @@ A browser extension that replaces Gmail's web interface on mail.google.com with 
 
 ## Positioning
 
-It is Gmail, not a third-party mail client: same URL, same account, same session, no separate sign-in by default. The interface is a faithful desktop translation of Google's own M3 Expressive Gmail on Android, built to Google's published tokens.
+It is Gmail, not a third-party mail client: same URL, same account, same session, no separate sign-in. The interface is a faithful desktop translation of Google's own M3 Expressive Gmail on Android, built to Google's published tokens.
 
 ## Operating Context
 
 - Runs on `https://mail.google.com/*` and covers the whole viewport. Gmail still loads underneath (hidden) so the session stays valid.
 - Mail data comes through a backend adapter:
-  - **Session** (default): Gmail's own internal sync endpoints, using the signed-in session. Zero setup, but undocumented and can break when Google changes Gmail.
-  - **Gmail API** (optional): Google sign-in with the official REST API. Needs a Google Cloud OAuth client.
+  - **Session**: Gmail's own internal sync endpoints, using the signed-in session. Zero setup, but undocumented and can break when Google changes Gmail.
   - **Demo**: a realistic synthetic mailbox for previews, development builds and tests. Not in release builds.
 - A one-click way back to classic Gmail must always exist.
 
 ## Capabilities and Constraints
 
 - Everything Gmail web does for daily mail must keep working: inbox categories, labels, search with operators, threads, compose/reply/forward with formatting and attachments, drafts, archive, delete, spam, star, important, snooze, mute, move, multi-select, keyboard shortcuts, settings that matter.
-- The public Gmail API has no snooze or schedule send; snooze is emulated, schedule send isn't offered there. In session mode schedule send is Gmail's own (Google's servers send it), driven through Gmail's own buttons since no sync request for it is documented. Never send scheduled mail from the browser.
+- Schedule send is Gmail's own (Google's servers send it), driven through Gmail's own buttons since no sync request for it is documented. Never send scheduled mail from the browser.
 - No server. Everything runs in the browser.
 - The extension must never use Google's logos as its own branding.
 

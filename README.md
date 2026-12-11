@@ -64,13 +64,9 @@ The toolbar button turns the new look on and off. **Switch to classic Gmail** is
 
 ## Where your mail comes from
 
-Settings > Connection picks the source:
+Your mail comes from your Gmail session, with no setup. The extension calls Gmail's own endpoints with the session you're signed in with, and Gmail still loads underneath, hidden. Google can change these endpoints without notice, so every write is re-read to confirm it stuck.
 
-| Source | Setup | Notes |
-| --- | --- | --- |
-| **Your Gmail session** (default) | None | Gmail's own endpoints with the session you're signed in with. Gmail still loads underneath, hidden. Google can change these endpoints without notice; every write is re-read to confirm it stuck. |
-| **Gmail API** | An OAuth client ID ([setup](docs/gmail-api-setup.md)) | Official and stable. Chrome and desktop Firefox only. Snooze and mute are emulated; no schedule send. |
-| **Demo mailbox** | Development builds only | A synthetic inbox for the preview and tests. Release builds leave it out. |
+Development builds also offer a **demo mailbox** in Settings > Connection: a synthetic inbox for the preview and tests. Release builds leave it out.
 
 ## What it adds
 
@@ -112,7 +108,7 @@ Query flags for the preview: `?latency=0`, `?empty` (new account), `?onboarding`
 | `npm run store:images` | Store screenshots from the demo mailbox |
 | `npm run fonts` | Rebuilds the icon and text font subsets (Python `fonttools` and `brotli`) |
 
-Build settings: `WXT_GOOGLE_CLIENT_ID` (optional, a default OAuth client for the Gmail API source), `BUNDLE_ID` (required by the Safari and Mac scripts) and `TEAM_ID` (signed Safari and Mac builds).
+Build settings: `BUNDLE_ID` (required by the Safari and Mac scripts) and `TEAM_ID` (signed Safari and Mac builds).
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the checks to run and the rules; [docs/how-it-works.md](docs/how-it-works.md) explains the backends, sync, accounts and known limits; [DESIGN.md](DESIGN.md) is the visual system.
 
