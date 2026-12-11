@@ -1,6 +1,6 @@
 import type { InfiniteData } from '@tanstack/react-query';
 import { BackendError } from '../../src/app/data/backend';
-import { adjustUnread, applyLabelChange, forgetChange, keys, patchThreads, pruneAfterCollapse, pruneLists, queryClient, rememberChange, shareListById, withPendingUnread, withRecentChanges } from '../../src/app/data/client';
+import { adjustUnread, applyLabelChange, forgetChange, keys, listDrawn, patchThreads, pruneAfterCollapse, pruneLists, queryClient, rememberChange, shareListById, withPendingUnread, withRecentChanges } from '../../src/app/data/client';
 import type { Label, LabelId, Message, Thread, ThreadPage, ThreadSummary } from '../../src/app/data/types';
 import type { View } from '../../src/app/router/routes';
 
@@ -120,7 +120,37 @@ describe('patchThreads and pruneLists', () => {
       patchThreads(['t2'], (t) => applyLabelChange(t, { remove: ['UNREAD'] }));
       pruneLists();
       expect(listIds('in:inbox', inbox)).toEqual(['t1', 't2']);
+      listDrawn();
       vi.advanceTimersByTime(460);
+      expect(listIds('in:inbox', inbox)).toEqual(['t2']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('times the collapse from when the list draws it, not from the archive', () => {
+    vi.useFakeTimers();
+    try {
+      patchThreads(['t1'], (t) => applyLabelChange(t, { remove: ['INBOX'] }));
+      pruneAfterCollapse(['t1'], 460);
+      // A busy page draws the change late.
+      vi.advanceTimersByTime(300);
+      listDrawn();
+      vi.advanceTimersByTime(300);
+      expect(listIds('in:inbox', inbox)).toEqual(['t1', 't2']);
+      vi.advanceTimersByTime(160);
+      expect(listIds('in:inbox', inbox)).toEqual(['t2']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('with no list on screen, the row still goes once a collapse would have finished', () => {
+    vi.useFakeTimers();
+    try {
+      patchThreads(['t1'], (t) => applyLabelChange(t, { remove: ['INBOX'] }));
+      pruneAfterCollapse(['t1'], 460);
+      vi.advanceTimersByTime(920);
       expect(listIds('in:inbox', inbox)).toEqual(['t2']);
     } finally {
       vi.useRealTimers();

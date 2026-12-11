@@ -32,7 +32,7 @@ import { LoadingIndicator } from '../../ui/LoadingIndicator';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { usePullToRefresh } from './usePullToRefresh';
 import { useRowHover } from './rowHover';
-import { keys, queryClient } from '../../data/client';
+import { keys, listDrawn, queryClient } from '../../data/client';
 import { Icon } from '../../ui/Icon';
 import { SCHEDULED, ScheduledSoon } from '../../smart/ScheduledSoon';
 import { SentNudges, sentNudgesQuery } from '../../smart/SentNudges';
@@ -61,6 +61,8 @@ export function ListPane({ split }: { split: boolean }) {
   const tagged = useMemo(() => ({ key: listKey, data: list.data }), [listKey, list.data]);
   const deferred = useDeferredValue(tagged);
   const listData = deferred.key === listKey && deferred.data && list.data ? deferred.data : list.data;
+  // Rows leaving start their fold on this draw, so their removal is timed from here, not from the action.
+  useEffect(() => listDrawn(), [listData]);
   const failedToOpen = useAccounts((s) => s.missing);
   const unavailable = useMemo(() => {
     const listed = list.data?.pages[0]?.unavailable ?? [];
