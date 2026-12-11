@@ -22,7 +22,7 @@ import {
   rememberGone,
   snapshotThreads,
 } from './client';
-import type { Label, LabelChange, LabelId, Thread, ThreadSummary } from './types';
+import type { Filter, Label, LabelChange, LabelId, Thread, ThreadSummary } from './types';
 import { stillInView } from './views';
 import { useSettingsStore } from '../state/settings';
 import { showingCachedMail, untilFreshMail } from './lifecycle';
@@ -64,7 +64,7 @@ const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : ma
 const convo = (n: number) => (n === 1 ? 'Conversation' : `${n} conversations`);
 
 /** Adds the reason when knowing it changes what to do next. */
-function errorMessage(err: unknown, fallback: string) {
+export function errorMessage(err: unknown, fallback: string) {
   if (err instanceof BackendError) {
     if (err.code === 'unauthenticated' || err.code === 'session-unavailable') return 'Your Gmail session expired. Reload the page to sign in again.';
     // Gmail's 5xx answers arrive as network errors too; only blame the connection when the browser says so.
@@ -271,6 +271,21 @@ async function modify(options: ModifyOptions): Promise<void> {
   void queryClient.invalidateQueries({ queryKey: keys.labels });
   // Lists not on screen refetch when next shown; the shown one is already right.
   void queryClient.invalidateQueries({ queryKey: keys.allThreads, refetchType: 'none' });
+}
+
+type LabelPatch = Partial<Pick<Label, 'name' | 'color' | 'hidden'>>;
+
+/** Applies a label edit to the cached list right away, so menus and switches don't wait for Gmail. Null removes it. */
+function patchLabelCache(id: string, patch: LabelPatch | null) {
+  queryClient.setQueryData<Label[]>(keys.labels, (labels) =>
+    labels && (patch ? labels.map((l) => (l.id === id ? { ...l, ...patch } : l)) : labels.filter((l) => l.id !== id)),
+  );
+}
+
+function labelsEditable() {
+  if (backend().capabilities.labelsEdit) return true;
+  snack("Labels can't be changed in this mailbox");
+  return false;
 }
 
 export const mail = {
@@ -524,5 +539,76 @@ export const mail = {
     }
     if (!opts.quiet) snack('Send canceled. Your message is in Drafts.');
     return thread ?? (before.get(threadId) as Thread | undefined);
+  },
+
+  /** Hands the new label back so callers can apply it. Undefined when it failed; the snackbar already said why. */
+  async createLabel(label: Pick<Label, 'name' | 'color'>, opts: { quiet?: boolean } = {}): Promise<Label | undefined> {
+    if (!labelsEditable()) return undefined;
+    try {
+      const created = await backend().createLabel(label);
+      queryClient.setQueryData<Label[]>(keys.labels, (labels) => labels && [...labels.filter((l) => l.id !== created.id), created]);
+      void queryClient.invalidateQueries({ queryKey: keys.labels });
+      if (!opts.quiet) snack(`Label “${created.name}” created`);
+      return created;
+    } catch (err) {
+      snack(errorMessage(err, `Couldn't create “${label.name}”.`), { state: 'error', ...(retryable(err) ? { action: { label: 'Retry', onClick: () => void mail.createLabel(label, opts) } } : {}) });
+      return undefined;
+    }
+  },
+
+  /** Renames, recolors, hides or shows a label. With `done`, offers Undo back to how it was. */
+  async updateLabel(label: Label, patch: LabelPatch, done?: string): Promise<Label | undefined> {
+    if (!labelsEditable()) return undefined;
+    const undo = Object.fromEntries(Object.keys(patch).map((k) => [k, label[k as keyof LabelPatch]])) as LabelPatch;
+    if ('hidden' in undo) undo.hidden = !!undo.hidden;
+    patchLabelCache(label.id, patch);
+    try {
+      const updated = await backend().updateLabel(label.id, patch);
+      if (done) snack(done, { action: { label: 'Undo', onClick: () => void mail.updateLabel({ ...label, ...patch }, undo, 'Action undone') } });
+      return updated;
+    } catch (err) {
+      patchLabelCache(label.id, undo);
+      snack(errorMessage(err, `Couldn't change “${label.name}”.`), { state: 'error', ...(retryable(err) ? { action: { label: 'Retry', onClick: () => void mail.updateLabel(label, patch, done) } } : {}) });
+      return undefined;
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: keys.labels });
+    }
+  },
+
+  /** Conversations keep everything else. Gmail can't bring a deleted label back, so callers confirm first and there's no Undo. */
+  async deleteLabel(label: Label): Promise<boolean> {
+    if (!labelsEditable()) return false;
+    const before = queryClient.getQueryData<Label[]>(keys.labels);
+    patchLabelCache(label.id, null);
+    try {
+      await backend().deleteLabel(label.id);
+      snack(`Label “${label.name}” deleted`);
+      return true;
+    } catch (err) {
+      if (before) queryClient.setQueryData(keys.labels, before);
+      snack(errorMessage(err, `Couldn't delete “${label.name}”.`), { state: 'error', ...(retryable(err) ? { action: { label: 'Retry', onClick: () => void mail.deleteLabel(label) } } : {}) });
+      return false;
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: keys.labels });
+      void queryClient.invalidateQueries({ queryKey: keys.allThreads });
+    }
+  },
+
+  async createFilter(filter: Omit<Filter, 'id'>, done: string): Promise<boolean> {
+    const b = backend();
+    if (!b.capabilities.filters || !b.createFilter) {
+      snack("Filters can't be made from this mailbox", { action: classicAction('#settings/filters') });
+      return false;
+    }
+    try {
+      await b.createFilter(filter);
+      snack(done);
+      return true;
+    } catch (err) {
+      snack(errorMessage(err, "Couldn't create the filter."), { state: 'error', ...(retryable(err) ? { action: { label: 'Retry', onClick: () => void mail.createFilter(filter, done) } } : {}) });
+      return false;
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: keys.allThreads });
+    }
   },
 };

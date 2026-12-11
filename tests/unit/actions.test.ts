@@ -356,3 +356,80 @@ describe('emptying Trash and Spam', () => {
     expect(b.deleteThreadsForever).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('label and filter actions', () => {
+  const work = { id: 'Label_1', name: 'Work', type: 'user', color: { background: '#4986e7', text: '#ffffff' } } as const;
+
+  function labelBackend(over: Partial<MailBackend> = {}, caps: Record<string, boolean> = { labelsEdit: true, filters: true }) {
+    const b = {
+      kind: 'demo',
+      capabilities: caps,
+      listLabels: vi.fn(async () => queryClient.getQueryData(keys.labels) ?? []),
+      updateLabel: vi.fn(async (id: string, patch: object) => ({ ...work, id, ...patch })),
+      deleteLabel: vi.fn(async () => {}),
+      createLabel: vi.fn(async (l: { name: string }) => ({ id: 'Label_new', type: 'user', ...l })),
+      createFilter: vi.fn(async (f: object) => ({ id: 'f1', ...f })),
+      ...over,
+    } as unknown as MailBackend;
+    setBackend(b);
+    return b;
+  }
+
+  beforeEach(() => {
+    snacks.length = 0;
+    queryClient.clear();
+    queryClient.setQueryData(keys.labels, [{ ...work }]);
+  });
+
+  it('hides a label right away and Undo shows it again', async () => {
+    const b = labelBackend();
+    const done = mail.updateLabel({ ...work }, { hidden: true }, 'Work hidden from the menu');
+    expect(queryClient.getQueryData<{ hidden?: boolean }[]>(keys.labels)?.[0]?.hidden).toBe(true);
+    await done;
+    expect(b.updateLabel).toHaveBeenCalledWith('Label_1', { hidden: true });
+    snacks.find((s) => s.message === 'Work hidden from the menu')!.onClick!();
+    await flush();
+    expect(b.updateLabel).toHaveBeenLastCalledWith('Label_1', { hidden: false });
+  });
+
+  it('puts the label back and offers Retry when Gmail refuses the change', async () => {
+    labelBackend({ updateLabel: vi.fn(async () => Promise.reject(new BackendError('down', 'network'))) });
+    const result = await mail.updateLabel({ ...work }, { color: undefined }, 'Label color removed');
+    expect(result).toBeUndefined();
+    expect(queryClient.getQueryData<{ color?: object }[]>(keys.labels)?.[0]?.color).toEqual(work.color);
+    expect(snacks.at(-1)?.message).toBe('Couldn\'t change “Work”.');
+    expect(snacks.at(-1)?.onClick).toBeTypeOf('function');
+  });
+
+  it('restores a deleted label when the delete fails', async () => {
+    labelBackend({ deleteLabel: vi.fn(async () => Promise.reject(new Error('nope'))) });
+    const p = mail.deleteLabel({ ...work });
+    expect(queryClient.getQueryData<unknown[]>(keys.labels)).toHaveLength(0);
+    expect(await p).toBe(false);
+    expect(queryClient.getQueryData<unknown[]>(keys.labels)).toHaveLength(1);
+  });
+
+  it('does nothing to labels in a mailbox that can\'t edit them', async () => {
+    const b = labelBackend({}, { labelsEdit: false });
+    expect(await mail.createLabel({ name: 'New' })).toBeUndefined();
+    expect(await mail.deleteLabel({ ...work })).toBe(false);
+    expect(b.createLabel).not.toHaveBeenCalled();
+    expect(b.deleteLabel).not.toHaveBeenCalled();
+  });
+
+  it('creates a label and hands it back', async () => {
+    labelBackend();
+    const created = await mail.createLabel({ name: 'Receipts' }, { quiet: true });
+    expect(created?.name).toBe('Receipts');
+    expect(snacks).toHaveLength(0);
+  });
+
+  it('only creates filters when the mailbox supports them', async () => {
+    const b = labelBackend({}, { labelsEdit: true, filters: false });
+    expect(await mail.createFilter({ criteria: { from: 'a@example.com' }, action: { removeLabelIds: ['INBOX'] } }, 'Filter created')).toBe(false);
+    expect(b.createFilter).not.toHaveBeenCalled();
+    labelBackend();
+    expect(await mail.createFilter({ criteria: { from: 'a@example.com' }, action: { removeLabelIds: ['INBOX'] } }, 'Filter created')).toBe(true);
+    expect(snacks.at(-1)?.message).toBe('Filter created');
+  });
+});
