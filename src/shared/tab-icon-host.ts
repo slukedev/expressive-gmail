@@ -23,6 +23,22 @@ export function isTabIconHref(value: unknown): value is string {
   return typeof value === 'string' && value.length <= MAX_HREF && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value);
 }
 
+const PNG_PREFIX = 'data:image/png;base64,';
+
+/** The same picture as a data: URL written here from its bytes, so nothing but a PNG data: URL can reach the link; null for anything else. */
+function pngDataUrl(value: string): string | null {
+  if (!isTabIconHref(value)) return null;
+  let binary: string;
+  try {
+    binary = atob(value.slice(PNG_PREFIX.length));
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return PNG_PREFIX + base64(bytes);
+}
+
 export function startTabIconHost(doc: Document = document, fetchIcon: typeof fetch = fetch.bind(globalThis)): TabIconHost {
   let wanted: string | null = null;
   let ours: HTMLLinkElement | null = null;
@@ -89,9 +105,10 @@ export function startTabIconHost(doc: Document = document, fetchIcon: typeof fet
   };
 
   return {
-    set(href) {
+    set(asked) {
       // Only a PNG data: URL drawn by the app, whatever the caller checked.
-      if (released || href === wanted || (href !== null && !isTabIconHref(href))) return;
+      const href = asked === null ? null : pngDataUrl(asked);
+      if (released || href === wanted || (asked !== null && href === null)) return;
       wanted = href;
       if (href === null) {
         giveBack();

@@ -107,4 +107,12 @@ describe('tab icon on the page', () => {
     expect(isTabIconHref(`data:image/png;base64,${'A'.repeat(300_000)}`)).toBe(false);
     expect(isTabIconHref({ href: OURS })).toBe(false);
   });
+
+  it('writes the icon from its own bytes, and ignores one that does not decode', () => {
+    host = startTabIconHost();
+    host.set('data:image/png;base64,iVBORw0KGgo');
+    expect(document.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe(OURS);
+    host.set('data:image/png;base64,A');
+    expect(document.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe(OURS);
+  });
 });

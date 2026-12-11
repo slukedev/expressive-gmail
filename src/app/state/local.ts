@@ -21,7 +21,7 @@ export interface LocalData {
   notes: Record<string, { text: string; updatedAt: number }>;
   reminders: Reminder[];
   /** Senders whose remote images always load. */
-  trustedImageSenders: string[];
+  showImagesFrom: string[];
   recentSearches: string[];
   /** By calendar UID, so invites show how you replied. */
   rsvps: Record<string, 'ACCEPTED' | 'TENTATIVE' | 'DECLINED'>;
@@ -38,7 +38,7 @@ export interface LocalData {
   doneTodos: string[];
 }
 
-const EMPTY: LocalData = { pinned: [], notes: {}, reminders: [], trustedImageSenders: [], recentSearches: [], rsvps: {}, blocked: [], dismissedNudges: [], safeMessages: [], doneTodos: [] };
+const EMPTY: LocalData = { pinned: [], notes: {}, reminders: [], showImagesFrom: [], recentSearches: [], rsvps: {}, blocked: [], dismissedNudges: [], safeMessages: [], doneTodos: [] };
 const KEY = 'bg.local.v1';
 
 interface LocalStore extends LocalData {
@@ -63,12 +63,16 @@ export const useLocal = create<LocalStore>((set, get) => ({
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** Fields stored under an earlier name, read from there until they're next written. */
+const FORMERLY: Partial<Record<keyof LocalData, string>> = { showImagesFrom: 'trustedImageSenders' };
+
 /** Fields of the wrong shape (an old version, a hand edit) reset to empty. */
 function sanitize(stored: unknown): LocalData {
   const s = isRecord(stored) ? stored : {};
   const out = { ...EMPTY } as Record<keyof LocalData, unknown>;
   for (const key of Object.keys(EMPTY) as (keyof LocalData)[]) {
-    const value = s[key];
+    const former = FORMERLY[key];
+    const value = key in s || !former ? s[key] : s[former];
     if (Array.isArray(EMPTY[key]) ? Array.isArray(value) : isRecord(value)) out[key] = value;
   }
   return out as unknown as LocalData;
@@ -77,7 +81,7 @@ function sanitize(stored: unknown): LocalData {
 /** So years of use stay a few hundred KB. */
 export const LOCAL_LIMITS = {
   rsvps: 500,
-  trustedImageSenders: 1000,
+  showImagesFrom: 1000,
   blocked: 2000,
   pinned: 1000,
   notes: 5000,
@@ -99,7 +103,7 @@ export function prune(d: LocalData, now = Date.now()): LocalData {
   return {
     ...d,
     rsvps: newest(d.rsvps, LOCAL_LIMITS.rsvps),
-    trustedImageSenders: d.trustedImageSenders.slice(-LOCAL_LIMITS.trustedImageSenders),
+    showImagesFrom: d.showImagesFrom.slice(-LOCAL_LIMITS.showImagesFrom),
     blocked: d.blocked.slice(-LOCAL_LIMITS.blocked),
     safeMessages: d.safeMessages.slice(-LOCAL_LIMITS.safeMessages),
     doneTodos: d.doneTodos.slice(-LOCAL_LIMITS.doneTodos),
@@ -161,7 +165,7 @@ export const local = {
     }));
   },
   trustImages(email: string) {
-    useLocal.getState().update((d) => ({ trustedImageSenders: [...new Set([...d.trustedImageSenders, email.toLowerCase()])] }));
+    useLocal.getState().update((d) => ({ showImagesFrom: [...new Set([...d.showImagesFrom, email.toLowerCase()])] }));
   },
   addRecentSearch(q: string) {
     const query = q.trim();

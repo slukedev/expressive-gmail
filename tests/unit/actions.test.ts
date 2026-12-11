@@ -18,7 +18,7 @@ vi.mock('../../src/app/ui/Snackbar', () => ({
 }));
 
 const { mail, undoLast, deleteEveryPage } = await import('../../src/app/data/actions');
-const { keys, queryClient, setBackend, withRecentChanges } = await import('../../src/app/data/client');
+const { keys, listDrawn, queryClient, setBackend, withRecentChanges } = await import('../../src/app/data/client');
 
 function summary(id: string, labelIds: LabelId[]): ThreadSummary {
   return {
@@ -136,6 +136,7 @@ describe('mail actions undo', () => {
     const key = keys.threads('in:inbox', inbox);
     queryClient.setQueryData(key, { pages: [{ threads: ['p', 'u', 'q'].map((id) => summary(id, ['INBOX'])) }], pageParams: [undefined] });
     await mail.archive(['u']);
+    listDrawn();
     await new Promise((r) => setTimeout(r, 600));
     const rows = () => queryClient.getQueryData<InfiniteData<ThreadPage>>(key)!.pages[0]!.threads.map((t) => t.id);
     expect(rows()).toEqual(['p', 'q']);

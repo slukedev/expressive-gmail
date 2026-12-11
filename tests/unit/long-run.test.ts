@@ -23,7 +23,7 @@ describe('a tab left open, and years of use', () => {
         { threadId: 'old', subject: '', due: NOW - 90 * DAY, messageCount: 1, createdAt: NOW - 100 * DAY },
         { threadId: 'soon', subject: '', due: NOW + DAY, messageCount: 1, createdAt: NOW },
       ],
-      trustedImageSenders: Array.from({ length: LOCAL_LIMITS.trustedImageSenders + 10 }, (_, i) => `s${i}@example.com`),
+      showImagesFrom: Array.from({ length: LOCAL_LIMITS.showImagesFrom + 10 }, (_, i) => `s${i}@example.com`),
       recentSearches: [],
       rsvps,
       blocked: [],
@@ -36,7 +36,7 @@ describe('a tab left open, and years of use', () => {
     expect(Object.keys(out.rsvps)).toHaveLength(LOCAL_LIMITS.rsvps);
     expect(out.rsvps['uid-549']).toBe('ACCEPTED');
     expect(out.rsvps['uid-0']).toBeUndefined();
-    expect(out.trustedImageSenders.at(-1)).toBe(`s${LOCAL_LIMITS.trustedImageSenders + 9}@example.com`);
+    expect(out.showImagesFrom.at(-1)).toBe(`s${LOCAL_LIMITS.showImagesFrom + 9}@example.com`);
     expect(out.notes.t1?.text).toBe('keep');
   });
 

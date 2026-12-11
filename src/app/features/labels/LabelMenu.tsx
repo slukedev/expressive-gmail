@@ -1,5 +1,5 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
 import { mail } from '../../data/actions';
 import { backend, snapshotThreads } from '../../data/client';
 import { useLabels } from '../../data/hooks';
@@ -27,6 +27,18 @@ export function LabelMenu({
   // The name typed when Create was picked; closing the menu clears the filter in the same click.
   const [creating, setCreating] = useState<string | null>(null);
   const canCreate = backend().capabilities.labelsEdit;
+  // Opened from the keyboard, the menu highlights its first item a beat after the search field took focus, and would move
+  // focus there mid-typing. Only a key or the pointer moves focus out of the field.
+  const highlightReason = useRef<string>('none');
+  const searchRef = useCallback((input: HTMLInputElement | null) => {
+    const popup = input?.closest('.m3-menu');
+    if (!input || !popup) return;
+    const onFocusIn = (e: Event) => {
+      if ((e as FocusEvent).relatedTarget === input && highlightReason.current === 'none' && e.target !== input) input.focus();
+    };
+    popup.addEventListener('focusin', onFocusIn);
+    return () => popup.removeEventListener('focusin', onFocusIn);
+  }, []);
 
   const userLabels = useMemo(
     () =>
@@ -56,6 +68,7 @@ export function LabelMenu({
   return (
     <>
       <BaseMenu.Root
+        onItemHighlighted={(_, details) => (highlightReason.current = details.reason)}
         onOpenChange={(open) => {
           if (!open) {
             if (mode === 'label') commit();
@@ -70,6 +83,7 @@ export function LabelMenu({
             <label className="label-menu__search">
               <Icon name="search" size={20} />
               <input
+                ref={searchRef}
                 autoFocus
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}

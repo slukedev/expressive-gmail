@@ -203,18 +203,22 @@ test('undoing an archive opens the row back up instead of snapping it in', async
   await mail.rows.first().hover();
   await mail.rows.first().getByRole('button', { name: /archive/i }).first().click();
   await expect(mail.rows).toHaveCount(count - 1);
-  await page.getByRole('button', { name: 'Undo' }).click();
-  const heights = await page.evaluate(async () => {
+  // Sampled from before the click: on a busy machine the click can return with the row already most of the way open.
+  await page.evaluate(() => {
     const seen: number[] = [];
-    const end = performance.now() + 900;
-    while (performance.now() < end) {
+    (window as unknown as { heights: number[] }).heights = seen;
+    const end = performance.now() + 5000;
+    const tick = () => {
       const wrap = document.querySelector('.row-wrap[data-entering]');
       if (wrap) seen.push(Math.round(wrap.getBoundingClientRect().height));
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    return seen;
+      if (performance.now() < end) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
-  expect(heights.some((h) => h > 0 && h < Math.max(...heights))).toBe(true);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { heights: number[] }).heights.filter((h, _, all) => h > 0 && h < Math.max(...all)).length))
+    .toBeGreaterThan(0);
   await expect(mail.rows).toHaveCount(count);
 });
 

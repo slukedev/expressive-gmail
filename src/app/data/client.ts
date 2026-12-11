@@ -173,10 +173,27 @@ const collapsing = new Map<string, number>();
 export function pruneAfterCollapse(ids: string[], ms: number) {
   const token = Math.random();
   for (const id of ids) collapsing.set(id, token);
-  setTimeout(() => {
+  const prune = () => {
+    waitingForFold.delete(start);
     for (const id of ids) if (collapsing.get(id) === token) collapsing.delete(id);
     pruneLists();
-  }, ms);
+  };
+  // The list draws changes a little after they land, and later still on a busy page; the fold runs from when it shows.
+  // With no list on screen to report that, the rows go once a fold would have finished anyway.
+  let timer = setTimeout(prune, ms * 2);
+  function start() {
+    waitingForFold.delete(start);
+    clearTimeout(timer);
+    timer = setTimeout(prune, ms);
+  }
+  waitingForFold.add(start);
+}
+
+const waitingForFold = new Set<() => void>();
+
+/** The list calls this once it has drawn a new version of its rows, which starts the fold of any row waiting on one. */
+export function listDrawn() {
+  for (const start of [...waitingForFold]) start();
 }
 
 export function pruneLists() {
