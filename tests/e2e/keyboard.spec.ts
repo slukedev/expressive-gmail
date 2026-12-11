@@ -152,7 +152,8 @@ test.describe('keyboard and focus', () => {
     await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused();
     for (let i = 0; i < 30; i++) {
       await page.keyboard.press(tab);
-      expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+      // Tabbing off either end lands on a focus guard first, which hands focus back in a moment later.
+      await expect.poll(() => menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     }
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
