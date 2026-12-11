@@ -190,13 +190,15 @@ function Palette({ onPick, back }: { onPick: Env['pick']; back: React.RefObject<
   const contacts = useContactSuggestions(peopleQuery, 6);
   const searchText = page || trimmed.startsWith('?') ? '' : verb?.verb === 'search' ? verb.arg : verb && verb.verb !== 'write' ? '' : trimmed;
   const settledSearch = useSettled(searchText, 150);
-  const { data: found } = useQuery({
+  const { data: found, isPlaceholderData } = useQuery({
     queryKey: ['palette-search', settledSearch],
     queryFn: () => backend().listThreads({ q: settledSearch, pageSize: 6 }),
     enabled: settledSearch.length > 2,
     staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
+  // Until the search catches up with the typing, the mail shown is for an earlier query.
+  const mailBehind = searchText.length > 2 && (settledSearch !== searchText || isPlaceholderData);
 
   const sections = useMemo<RankedSection[]>(
     () =>
@@ -375,7 +377,7 @@ function Palette({ onPick, back }: { onPick: Env['pick']; back: React.RefObject<
       <div className="palette__list" id="palette-list" role="listbox" aria-label={page ? page.title : 'Results'} ref={listRef}>
         {flat.length === 0 && <p className="palette__empty md-body-medium">{query.trim() ? `Nothing matches “${query.trim()}”` : 'Nothing here yet'}</p>}
         {sections.map((s, si) => (
-          <div key={`${s.title}-${si}`} role="group" aria-labelledby={`palette-group-${si}`} className="palette__section">
+          <div key={`${s.title}-${si}`} role="group" aria-labelledby={`palette-group-${si}`} aria-busy={(s.title === 'Mail' && mailBehind) || undefined} className="palette__section">
             <div id={`palette-group-${si}`} className="palette__group md-label-medium" role="presentation">
               {s.title}
             </div>
