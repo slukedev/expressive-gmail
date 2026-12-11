@@ -16,7 +16,7 @@ import {
   type SmartInfo,
 } from './extract';
 import { useCopy } from '../ui/feedback';
-import { loadThreadEvent, rsvp } from './rsvp';
+import { canRsvp, loadThreadEvent, rsvp } from './rsvp';
 import { rawId } from '../data/accounts/ids';
 import { scopedThreadId } from '../data/accounts/threads';
 import { openThread } from '../router/useRoute';
@@ -422,11 +422,12 @@ function EventCard({ event, threadId }: { event: CalendarEvent; threadId: string
       <Row icon="location_on" label="Where" value={event.location} />
       <Row icon="group" label="Guests" value={event.attendees.length ? `${event.attendees.length} ${event.attendees.length === 1 ? 'guest' : 'guests'}` : undefined} />
       <footer className="smart-card__actions smart-card__actions--event">
-        {!cancelled && !past && event.organizer && (
+        {!cancelled && !past && event.organizer && canRsvp(threadId) && (
           <span className="smart-card__rsvp">
             <span className="md-label-large">Going?</span>
             <ConnectedButtonGroup
               label="Going?"
+              selectOnFocus={false}
               size="xs"
               value={answer ?? ('' as 'ACCEPTED')}
               onChange={(v) => {

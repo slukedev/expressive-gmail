@@ -78,6 +78,20 @@ export function withLocalSnooze(inner: MailBackend, account?: string): MailBacke
     });
   }
 
+  // Snoozes of threads trashed from this tab, so undoing the trash (or restoring from Trash) snoozes them again.
+  const trashed = new Map<string, number>();
+  function park(ids: string[]) {
+    return update((store) => {
+      if (!ids.some((id) => id in store)) return undefined;
+      for (const id of ids) {
+        if (!(id in store)) continue;
+        trashed.set(id, store[id]!);
+        delete store[id];
+      }
+      return store;
+    });
+  }
+
   async function wakeDue(): Promise<string[]> {
     const now = Date.now();
     const due = Object.entries(await read()).filter(([, t]) => t <= now);
@@ -133,16 +147,34 @@ export function withLocalSnooze(inner: MailBackend, account?: string): MailBacke
     },
     async trashThreads(ids: string[]) {
       await inner.trashThreads(ids);
-      await forget(ids);
+      await park(ids);
+    },
+    async untrashThreads(ids: string[]) {
+      await inner.untrashThreads(ids);
+      const back = ids.filter((id) => trashed.has(id));
+      if (!back.length) return;
+      // Out of Trash and still out of the inbox, as it was while snoozed. A wake time that passed meanwhile wakes on the next poll.
+      await inner.modifyThreads(back, { remove: ['INBOX'] });
+      await update((store) => {
+        for (const id of back) {
+          store[id] = trashed.get(id)!;
+          trashed.delete(id);
+        }
+        return store;
+      });
     },
     async deleteThreadsForever(ids: string[]) {
       await inner.deleteThreadsForever(ids);
+      ids.forEach((id) => trashed.delete(id));
       await forget(ids);
     },
     async modifyThreads(ids: string[], change: LabelChange) {
       await inner.modifyThreads(ids, change);
       // Moving a snoozed thread back to the inbox by hand ends the snooze.
-      if (change.add?.includes('INBOX')) await forget(ids);
+      if (change.add?.includes('INBOX')) {
+        ids.forEach((id) => trashed.delete(id));
+        await forget(ids);
+      }
     },
     async listThreads(query: ThreadQuery): Promise<ThreadPage> {
       if (!/(^|\s)(in|is):snoozed(\s|$)/.test(query.q)) {

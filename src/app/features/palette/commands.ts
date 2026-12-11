@@ -916,13 +916,8 @@ export function typedItems(page: PageRef, input: PageInput, ctx: Context, env: E
 }
 
 async function createLabelThen(name: string, then: (l: Label) => Promise<void>) {
-  try {
-    const label = await backend().createLabel({ name });
-    await queryClient.invalidateQueries({ queryKey: keys.labels });
-    await then(label);
-  } catch (err) {
-    snack(err instanceof Error && err.message ? err.message : `Couldn't create “${name}”.`);
-  }
+  const label = await mail.createLabel({ name }, { quiet: true });
+  if (label) await then(label);
 }
 
 function setReminder(t: Target, due: number) {

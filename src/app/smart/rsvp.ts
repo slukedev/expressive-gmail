@@ -1,4 +1,6 @@
-import { backend, keys, queryClient } from '../data/client';
+import { backend, capabilitiesOf, keys, queryClient } from '../data/client';
+import { BackendError } from '../data/backend';
+import { errorMessage } from '../data/actions';
 import { splitId } from '../data/accounts/ids';
 import { bytesToBase64, utf8Encode } from '../../shared/base64';
 import { myAddresses } from '../data/hooks';
@@ -33,7 +35,16 @@ export function attendeeFor(event: CalendarEvent, account: Account, threadId: st
 }
 
 /** An iMIP reply to the organizer, like Gmail's Yes / Maybe / No. */
+/** Whether this conversation's account can send the reply from here. */
+export function canRsvp(threadId: string): boolean {
+  return capabilitiesOf(threadId).send;
+}
+
 export async function rsvp(threadId: string, answer: Rsvp, preloaded?: CalendarEvent): Promise<boolean> {
+  if (!canRsvp(threadId)) {
+    snack("This mailbox can't send replies to invitations");
+    return false;
+  }
   const account = queryClient.getQueryData<Account>(keys.account);
   try {
     const event = preloaded ?? (await loadThreadEvent(threadId))?.event;
@@ -58,7 +69,7 @@ export async function rsvp(threadId: string, answer: Rsvp, preloaded?: CalendarE
     snack(`${VERB[answer]} "${event.title}". ${event.organizer.name ?? event.organizer.email} will get your reply.`);
     return true;
   } catch (err) {
-    snack(err instanceof Error ? `Couldn't send your reply. ${err.message}` : "Couldn't send your reply.");
+    snack(err instanceof BackendError ? errorMessage(err, "Couldn't send your reply.") : err instanceof Error ? `Couldn't send your reply. ${err.message}` : "Couldn't send your reply.", { state: 'error' });
     return false;
   }
 }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { backend, keys, queryClient } from '../../data/client';
+import { mail } from '../../data/actions';
 import { useLabels } from '../../data/hooks';
 import type { Label } from '../../data/types';
-import { snack } from '../../ui/Snackbar';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { TextField } from '../../ui/TextField';
@@ -60,18 +59,13 @@ export function LabelEditor({
   const save = async () => {
     if (!name.trim() || duplicate) return;
     setSaving(true);
-    try {
-      const value = { name: fullName, color: color ? { background: color, text: '#ffffff' } : undefined };
-      const label = editing ? await backend().updateLabel(editing.id, value) : await backend().createLabel(value);
-      await queryClient.invalidateQueries({ queryKey: keys.labels });
-      snack(editing ? `Label "${label.name}" saved` : `Label "${label.name}" created`);
-      onCreated?.(label);
-      onClose();
-    } catch (err) {
-      snack(err instanceof Error ? err.message : "Couldn't save the label.");
-    } finally {
-      setSaving(false);
-    }
+    const value = { name: fullName, color: color ? { background: color, text: '#ffffff' } : undefined };
+    const label = editing ? await mail.updateLabel(editing, value, `Label “${fullName}” saved`) : await mail.createLabel(value);
+    setSaving(false);
+    // On failure the dialog stays open with what was typed; the snackbar says why.
+    if (!label) return;
+    onCreated?.(label);
+    onClose();
   };
 
   return (
