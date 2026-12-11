@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useSettingsStore } from '../state/settings';
 import { homeView, parseHash, routeToHash, type Route, type View } from './routes';
+import { HOST } from '../lib/appHost';
 
 function subscribe(cb: () => void) {
   window.addEventListener('hashchange', cb);
@@ -38,7 +39,7 @@ export function navigate(route: Route, opts: { replace?: boolean } = {}) {
     window.location.hash = hash;
   }
   if (window.parent !== window) {
-    window.parent.postMessage({ source: 'better-gmail/app', type: 'route', hash }, 'https://mail.google.com');
+    window.parent.postMessage({ source: 'better-gmail/app', type: 'route', hash }, HOST);
   }
 }
 

@@ -56,7 +56,7 @@ test('a tab icon is picked in Settings, its unread count turned off, and Gmailâ€
   await expect(page.locator('link[rel~="icon" i]')).toHaveCount(1);
 
   // Gmail's own icon, with nothing to add to it, is Gmail's own link again.
-  await block.getByRole('radio', { name: 'Gmail' }).click();
+  await block.getByRole('radio', { name: 'Gmail', exact: true }).click();
   await expect.poll(() => iconHref(page)).toBe('/icon/32.png');
   await expect(block.getByRole('radiogroup', { name: 'Color' })).toHaveCount(0);
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { accountScope, ACCOUNT_COLORS, accountShortLabel, useAccounts } from '../../data/accounts/store';
 import { openUrl } from '../../lib/host';
+import { useHeld } from '../../lib/useHeld';
 import { updateSettings, useSettings, type AccountMarker, type Circle, type StartScope } from '../../state/settings';
 import { labelDotColor } from '../../theme/color';
 import { useResolvedDark } from '../../theme/ThemeProvider';
@@ -54,6 +55,8 @@ export function AccountsSettings({ intent }: { intent?: string }) {
   const [editingAccount, setEditingAccount] = useState<AccountView | null>(null);
   const [editingCircle, setEditingCircle] = useState<Circle | null | undefined>(intent === 'new-circle' ? null : undefined);
   const [deleting, setDeleting] = useState<Circle | null>(null);
+  // The dialog keeps its words while it fades out.
+  const shownCircle = useHeld(deleting);
 
   if (accounts.length < 2) {
     return (
@@ -165,14 +168,14 @@ export function AccountsSettings({ intent }: { intent?: string }) {
       <Dialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete the ${deleting?.name} circle?`}
+        title={`Delete the ${shownCircle?.name} circle?`}
         description="Its accounts and their mail stay exactly as they are."
         actions={
           <>
             <Button variant="text" onClick={() => setDeleting(null)}>
               Cancel
             </Button>
-            <Button variant="text" onClick={() => deleteCircle(deleting!, () => setDeleting(null))}>
+            <Button variant="text" onClick={() => deleting && deleteCircle(deleting, () => setDeleting(null))}>
               Delete
             </Button>
           </>

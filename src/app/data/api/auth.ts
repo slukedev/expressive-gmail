@@ -177,10 +177,16 @@ export async function setClientId(clientId: string): Promise<void> {
 /** Keeps the token in memory until a minute before expiry and renews silently through the background. A silent failure is BackendError('unauthenticated'), so the UI can offer "Sign in again". */
 export function createTokenProvider(send: SendMessage = defaultSend, now: () => number = Date.now): TokenProvider {
   let cached: OAuthToken | undefined;
-  let inflight: Promise<OAuthToken> | undefined;
+  // A forced refresh never joins an ordinary request, which could hand back the token it was asked to replace.
+  const inflight: { normal?: Promise<OAuthToken>; fresh?: Promise<OAuthToken> } = {};
+  // Bumped by each forced refresh, so an ordinary answer that lands after it can't put the old token back.
+  let generation = 0;
   return async (options) => {
     if (!options?.forceRefresh && cached && cached.expiresAt - 60_000 > now()) return cached.token;
-    inflight ??= (async () => {
+    const key = options?.forceRefresh ? 'fresh' : 'normal';
+    if (options?.forceRefresh) generation++;
+    const started = generation;
+    const request = (inflight[key] ??= (async () => {
       const res = (await send({
         type: 'oauth:getToken',
         interactive: false,
@@ -195,9 +201,10 @@ export function createTokenProvider(send: SendMessage = defaultSend, now: () => 
       }
       return res as OAuthToken;
     })().finally(() => {
-      inflight = undefined;
-    });
-    cached = await inflight;
-    return cached.token;
+      inflight[key] = undefined;
+    }));
+    const token = await request;
+    if (started === generation) cached = token;
+    return token.token;
   };
 }

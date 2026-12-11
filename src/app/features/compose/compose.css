@@ -126,6 +126,15 @@
     animation-name: compose-fade !important;
     animation-duration: 150ms !important;
   }
+  /* Leaving still fades out, in place. */
+  .compose-window[data-leaving] {
+    animation-name: compose-out !important;
+  }
+  @keyframes compose-out {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
 /* Part of the sheet (small app bar): same surface, 56 tall, TitleMedium. Minimized, it is the whole window. */
@@ -550,6 +559,13 @@
     transform: scale(0.9);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes compose-att-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
 .compose-att__icon {
   flex: none;
   color: var(--md-sys-color-primary);
@@ -660,7 +676,7 @@
   border-radius: 12px 20px 20px 12px;
 }
 .split-button .split-button__menu[data-popup-open] {
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
 }
 .split-button__menu .m3-icon {
   transition: transform var(--md-sys-motion-spatial-fast);
@@ -827,7 +843,14 @@
   transform: scale(0.9);
 }
 .emoji-picker[data-ending-style] {
-  transition: opacity var(--md-sys-motion-effects-fast);
+  transition:
+    opacity var(--md-sys-motion-effects-fast),
+    transform var(--md-sys-motion-effects-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  .emoji-picker[data-ending-style] {
+    transform: none;
+  }
 }
 .emoji-picker__search {
   flex: none;
@@ -1283,7 +1306,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .compose-rail {
-    animation: compose-fade 150ms backwards;
+    animation: compose-fade var(--md-sys-motion-effects-fast) backwards;
   }
 }
 .compose-rail__section {

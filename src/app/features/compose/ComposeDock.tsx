@@ -407,7 +407,8 @@ export function ComposeDock({ compact }: { compact: boolean }) {
   }
   useEffect(() => {
     if (!leaving.length) return;
-    const t = window.setTimeout(() => setLeaving([]), 240);
+    // As long as the exit fade (compose-out) lasts, with a frame to spare.
+    const t = window.setTimeout(() => setLeaving([]), motionToken('--md-sys-motion-effects-default').duration + 16);
     return () => window.clearTimeout(t);
   }, [leaving]);
   const shown = [...docked];

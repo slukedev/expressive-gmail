@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useSettings } from '../../state/settings';
 import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
 import { Tooltip } from '../../ui/Tooltip';
@@ -77,6 +77,7 @@ function PictureButton({ tip, children, className, ...rest }: ButtonProps) {
 function useLongPress(open: () => void) {
   const timer = useRef(0);
   const cancel = () => clearTimeout(timer.current);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return {
     onPointerDown: (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;

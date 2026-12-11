@@ -141,7 +141,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         system: mode === 'system',
         isDark: dark,
       },
-      'https://mail.google.com',
+      HOST,
     );
   }, [loaded, vars, dark, mode, source, seed, variant, contrast, nextSeed]);
 

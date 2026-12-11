@@ -187,6 +187,21 @@ describe('mutations keep counts and search consistent', () => {
     expect(label(await b.listLabels(), L.travel).totalCount).toBe(label(before, L.travel).totalCount! + 2);
   });
 
+  it('with write lag, an untrash sent right after a trash still lands last', async () => {
+    vi.useFakeTimers();
+    try {
+      const b = demo({ writeLagMs: 3000 });
+      const id = (await ids(b, 'in:inbox'))[0]!;
+      await b.trashThreads([id]);
+      await b.untrashThreads([id]);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await ids(b, 'in:inbox')).toContain(id);
+      expect(await ids(b, 'in:trash')).not.toContain(id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects unknown threads and labels before changing anything', async () => {
     const b = demo();
     const inbox = await count(b, 'in:inbox');

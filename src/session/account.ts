@@ -1,5 +1,6 @@
 import type { Account, Address, OutgoingMessage } from '../app/data/types';
 import { stripCodeBlocks, stripTags } from '../shared/strip-tags';
+import { timeoutSignal } from '../shared/timeout';
 
 /** "/sync/u/2" or "/mail/u/2/#inbox" → 2. */
 export function accountIndexFromPath(path: string): number {
@@ -160,7 +161,7 @@ export function publicPhoto(url: string): string | undefined {
 /** A host without CORS headers makes fetch throw though an <img> would show it, so that case loads it as one. */
 export async function isImage(url: string, credentials: RequestCredentials): Promise<boolean> {
   try {
-    const res = await fetch(url, { credentials, method: 'GET' });
+    const res = await fetch(url, { credentials, method: 'GET', signal: timeoutSignal(15_000) });
     return res.ok && (res.headers.get('content-type') ?? '').startsWith('image/');
   } catch {
     return loadsAsImage(url);
@@ -184,7 +185,7 @@ function loadsAsImage(url: string, timeoutMs = 8_000): Promise<boolean> {
 }
 
 export async function photoData(url: string, credentials: RequestCredentials): Promise<string | undefined> {
-  const res = await fetch(url, { credentials });
+  const res = await fetch(url, { credentials, signal: timeoutSignal(15_000) });
   const blob = res.ok ? await res.blob() : undefined;
   if (!blob?.type.startsWith('image/') || blob.size > 200_000) return undefined;
   const bytes = new Uint8Array(await blob.arrayBuffer());

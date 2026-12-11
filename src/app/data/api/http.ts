@@ -2,6 +2,7 @@
 import { BackendError } from '../backend';
 import { buildBatchBody, parseBatchResponse, type BatchItem, type BatchResult } from './batch';
 import type { GmailErrorBody } from './gmail-types';
+import { timeoutSignal } from '../../../shared/timeout';
 
 export const GMAIL_BASE = 'https://gmail.googleapis.com';
 export const GMAIL_API = `${GMAIL_BASE}/gmail/v1/users/me`;
@@ -110,7 +111,9 @@ export class HttpClient {
         });
       } catch (err) {
         lastError = new BackendError(`Network error: ${(err as Error)?.message ?? err}`, 'network', true);
-        if (once) throw lastError;
+        // A request that already waited out the timeout, or that its caller cancelled, isn't tried again.
+        const name = (err as Error | undefined)?.name;
+        if (once || name === 'TimeoutError' || name === 'AbortError') throw lastError;
         if (attempt < MAX_TRIES - 1) await this.sleep(this.backoffDelay(attempt));
         continue;
       }
@@ -212,7 +215,3 @@ export function unwrapBatch<T>(results: BatchResult[], { ignoreNotFound = false 
 
 /** Long enough for a 25 MB attachment on a slow connection. */
 const REQUEST_TIMEOUT_MS = 3 * 60_000;
-
-function timeoutSignal(ms: number): AbortSignal | undefined {
-  return typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(ms) : undefined;
-}

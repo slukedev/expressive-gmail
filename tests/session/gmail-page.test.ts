@@ -56,6 +56,8 @@ function fakeGmail(
     schedule?: ScheduleOptions;
     /** Rows Gmail shows already selected (left ticked by something else). */
     ticked?: string[];
+    /** Gmail writes `data-thread-id` without the leading `#`. */
+    bareIds?: boolean;
   } = {},
 ) {
   const english = options.english ?? true;
@@ -115,7 +117,7 @@ function fakeGmail(
     for (const r of inFolder.slice((page - 1) * perPage, page * perPage)) {
       const tr = doc.createElement('tr');
       tr.className = 'zA';
-      tr.innerHTML = `<td><div role="checkbox" aria-checked="${!!options.ticked?.includes(r.id)}"></div></td><td><span data-thread-id="#${r.id}">Subject</span></td>`;
+      tr.innerHTML = `<td><div role="checkbox" aria-checked="${!!options.ticked?.includes(r.id)}"></div></td><td><span data-thread-id="${options.bareIds ? '' : '#'}${r.id}">Subject</span></td>`;
       const box = tr.querySelector('[role="checkbox"]')!;
       box.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -138,7 +140,7 @@ function fakeGmail(
     del.setAttribute('role', 'button');
     del.setAttribute('aria-label', english ? 'Delete forever' : 'Supprimer définitivement');
     del.addEventListener('click', () => {
-      const checked = [...view.querySelectorAll('tr')].filter((tr) => tr.querySelector('[aria-checked="true"]')).map((tr) => tr.querySelector('[data-thread-id]')!.getAttribute('data-thread-id')!.slice(1));
+      const checked = [...view.querySelectorAll('tr')].filter((tr) => tr.querySelector('[aria-checked="true"]')).map((tr) => tr.querySelector('[data-thread-id]')!.getAttribute('data-thread-id')!.replace(/^#/, ''));
       const remove = () => {
         live = live.filter((x) => !checked.includes(x.id));
         render();
@@ -665,6 +667,14 @@ describe('GmailPage schedule send', () => {
   it('says so when the scheduled message isn\'t in Gmail\'s Scheduled folder', async () => {
     const g = fakeGmail([{ id: 'thread-f:9', folder: 'scheduled' }]);
     await expect(g.page.cancelSend('thread-a:r1', { landmarks: ['thread-f:9'], total: 1 })).rejects.toThrow(/Scheduled folder/);
+  });
+
+  it('finds the scheduled row when Gmail writes its id without the #', async () => {
+    const r: Row = { ...draft(), folder: 'scheduled', sendAt: at };
+    const g = fakeGmail([{ id: 'thread-f:9', folder: 'scheduled' }, r], { bareIds: true });
+    await g.page.cancelSend(r.id, { landmarks: ['thread-f:9', r.id], total: 2 });
+    expect(r.folder).toBe('drafts');
+    expect(g.composes()).toHaveLength(0);
   });
 });
 

@@ -161,7 +161,7 @@ export default defineBackground(() => {
       const settings = s['bg.settings.v1'] as { backend?: string } | undefined;
       if (settings?.backend !== 'api') return;
       try {
-        await wakeSnoozed(() => getBackgroundToken());
+        await wakeSnoozed((o) => getBackgroundToken(o));
       } catch {
         // No silent token right now; the next alarm tries again.
       }

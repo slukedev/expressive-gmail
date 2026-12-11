@@ -43,7 +43,7 @@ export function SmartCards({ thread }: { thread: Thread }) {
     return key ? s.records[key] : undefined;
   });
   if (thread.labelIds.includes('SPAM')) return null;
-  const cards: SmartInfo[] = infos.filter((i) => i.kind !== 'deal' || !thread.labelIds.includes('SPAM'));
+  const cards: SmartInfo[] = [...infos];
   // An email tracked by hand gets the package card its own text wouldn't.
   if (tracked && !cards.some((c) => c.kind === 'package')) cards.unshift(trackedInfo(tracked, thread.id));
   if (!cards.length && !invite) return null;
@@ -51,7 +51,8 @@ export function SmartCards({ thread }: { thread: Thread }) {
     <div className="smart-cards">
       {invite && <EventCard event={invite.event} threadId={thread.id} />}
       {cards.map((info, i) => (
-        <InfoCard key={i} info={info} thread={thread} receivedAt={last?.date ?? thread.lastDate} />
+        // Keyed by kind: the tracked package card goes first, and the cards after it shouldn't remount.
+        <InfoCard key={`${info.kind}-${cards.slice(0, i).filter((c) => c.kind === info.kind).length}`} info={info} thread={thread} receivedAt={last?.date ?? thread.lastDate} />
       ))}
     </div>
   );

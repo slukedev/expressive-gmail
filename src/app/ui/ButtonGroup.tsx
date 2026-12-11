@@ -30,7 +30,8 @@ export function ConnectedButtonGroup<T extends string>({
             aria-checked={selected}
             className="button-group__item"
             data-selected={selected || undefined}
-            onClick={() => onChange(o.value)}
+            // Like a radio, the checked option does nothing: an RSVP picked again would send the organizer another reply.
+            onClick={() => !selected && onChange(o.value)}
           >
             {o.icon ? (
               <SwapIcon from={o.icon} to="check" on={selected} size={20} className="button-group__lead" />

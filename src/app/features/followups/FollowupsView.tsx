@@ -45,9 +45,24 @@ export function FollowupsView({ split }: { split: boolean }) {
           {reminders.map((r, i) => {
             const t = threads[i]?.data;
             const overdue = r.due <= now;
+            const open = () => navigate({ view: { kind: 'reminders' }, threadId: r.threadId });
             return (
               <div key={r.threadId} className="row-wrap">
-                <div className="row followup" data-overdue={overdue || undefined} onClick={() => navigate({ view: { kind: 'reminders' }, threadId: r.threadId })}>
+                <div
+                  className="row followup"
+                  data-overdue={overdue || undefined}
+                  role="button"
+                  tabIndex={0}
+                  onClick={open}
+                  onKeyDown={(e) => {
+                    // Keys on the Done button inside belong to it.
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      open();
+                    }
+                  }}
+                >
                   <span className="followup__icon">
                     <Icon name={overdue ? 'notifications_active' : 'alarm'} size={20} filled={overdue} />
                   </span>

@@ -256,7 +256,7 @@ function mount(
         if (typeof data.background === 'string') {
           host.style.background = data.background;
           app.setColor(data.background);
-          localStorage.setItem(
+          writeSiteStorage(
             FRAME_BG_KEY,
             JSON.stringify({ background: data.background, light: data.light, dark: data.dark, system: data.system, isDark: data.isDark }),
           );

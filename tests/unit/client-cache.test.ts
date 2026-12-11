@@ -1,6 +1,6 @@
 import type { InfiniteData } from '@tanstack/react-query';
 import { BackendError } from '../../src/app/data/backend';
-import { adjustUnread, applyLabelChange, forgetChange, keys, patchThreads, pruneAfterCollapse, pruneLists, queryClient, rememberChange, shareListById, withPendingUnread, withRecentChanges } from '../../src/app/data/client';
+import { adjustUnread, applyLabelChange, forgetChange, keys, patchThreads, pruneAfterCollapse, pruneLists, queryClient, rememberChange, shareListById, withPendingUnread, withRecentChanges, withRecentThreadChanges } from '../../src/app/data/client';
 import type { Label, LabelId, Message, Thread, ThreadPage, ThreadSummary } from '../../src/app/data/types';
 import type { View } from '../../src/app/router/routes';
 
@@ -164,6 +164,19 @@ describe('recent changes over stale list pages', () => {
 
     rememberChange(['a'], { add: ['TRASH'], remove: ['INBOX'] }, DATE);
     expect(withRecentChanges(stale(), inbox, DATE + 31_000).threads.map((t) => t.id)).toEqual(['a', 'b']);
+  });
+
+  it('keeps a star on the open conversation when a read from before it arrives', () => {
+    const thread: Thread = { ...summary('a', ['INBOX', 'UNREAD']), messages: [message('m1', ['INBOX', 'UNREAD']), message('m2', ['INBOX'])] };
+    rememberChange(['a'], { add: ['STARRED'], remove: ['UNREAD'] }, DATE);
+    const shown = withRecentThreadChanges(thread, DATE + 1_000);
+    expect(shown.labelIds).toEqual(['INBOX', 'STARRED']);
+    // Read state reaches every message; the star stays on the conversation, since it belongs to one message.
+    expect(shown.messages.map((m) => m.labelIds)).toEqual([['INBOX'], ['INBOX']]);
+    // Settled, or undone: the server's answer stands.
+    expect(withRecentThreadChanges(thread, DATE + 31_000)).toBe(thread);
+    forgetChange(['a']);
+    expect(withRecentThreadChanges(thread, DATE + 1_000)).toBe(thread);
   });
 });
 

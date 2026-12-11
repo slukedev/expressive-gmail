@@ -125,6 +125,20 @@ export function withRecentChanges(page: ThreadPage, view: View, now = Date.now()
   return { ...page, threads };
 }
 
+/** A conversation as it would look with this tab's recent label changes applied, so a read that was already on its way when a star or label went on doesn't take it back off. */
+export function withRecentThreadChanges(thread: Thread, now = Date.now()): Thread {
+  const r = recent.get(thread.id);
+  if (!r || r.until <= now || !r.changes.length) return thread;
+  const next = r.changes.reduce((acc, c) => applyLabelChange(acc, c), thread);
+  const added = next.labelIds.filter((l) => !thread.labelIds.includes(l));
+  const removed = thread.labelIds.filter((l) => !next.labelIds.includes(l));
+  if (!added.length && !removed.length) return thread;
+  // Only read state is the same on every message; a star or draft belongs to one message, which the fresh read has right.
+  const unread = { add: added.filter((l) => l === 'UNREAD'), remove: removed.filter((l) => l === 'UNREAD') };
+  if (!unread.add.length && !unread.remove.length) return { ...next, messages: thread.messages };
+  return { ...next, messages: thread.messages.map((m) => applyLabelChange(m, unread)) };
+}
+
 /** Every list page and the open thread. */
 export function patchThreads(ids: string[], fn: (t: ThreadSummary) => ThreadSummary) {
   const idSet = new Set(ids);

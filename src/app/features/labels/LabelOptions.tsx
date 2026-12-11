@@ -1,5 +1,6 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { useState } from 'react';
+import { useHeld } from '../../lib/useHeld';
 import { backend, keys, queryClient } from '../../data/client';
 import type { Label } from '../../data/types';
 import { labelDotColor } from '../../theme/color';
@@ -25,11 +26,13 @@ async function update(label: Label, patch: Patch, done: string, undo?: Patch) {
 
 /** Conversations keep everything else. */
 function RemoveLabelDialog({ label, onClose }: { label: Label | null; onClose: () => void }) {
+  // The dialog keeps its words while it fades out.
+  const shown = useHeld(label);
   return (
     <Dialog
       open={!!label}
       onOpenChange={(o) => !o && onClose()}
-      title={`Remove “${label?.name}”?`}
+      title={`Remove “${shown?.name}”?`}
       description="Conversations keep everything else; they just lose this label."
       actions={
         <>
@@ -39,7 +42,8 @@ function RemoveLabelDialog({ label, onClose }: { label: Label | null; onClose: (
           <Button
             variant="text"
             onClick={async () => {
-              const l = label!;
+              const l = label;
+              if (!l) return;
               onClose();
               try {
                 await backend().deleteLabel(l.id);

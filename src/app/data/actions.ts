@@ -222,8 +222,12 @@ async function modify(options: ModifyOptions): Promise<void> {
   // z takes back the change on screen, even while Gmail is still writing it.
   let wrote!: (ok: boolean) => void;
   const written = new Promise<boolean>((resolve) => (wrote = resolve));
+  // The snackbar's Undo stays clickable after z took it back; the second one would write the inverse again.
+  let undone = false;
   const undo = async () => {
     if (lastUndo === undo) lastUndo = null;
+    if (undone) return;
+    undone = true;
     restore();
     const inverse = inverseChanges(ids, change, before);
     // Gmail can answer with the pre-undo state for a few seconds.
@@ -239,6 +243,8 @@ async function modify(options: ModifyOptions): Promise<void> {
       snack(errorMessage(err, "Couldn't undo."), { state: 'error' });
     }
     void queryClient.invalidateQueries({ queryKey: keys.allThreads });
+    // restore() read the counts before the inverse was written; read them again now it has been.
+    void queryClient.invalidateQueries({ queryKey: keys.labels });
   };
   if (undoable) {
     lastUndo = undo;
