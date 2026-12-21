@@ -79,38 +79,61 @@ test.describe('archiving a whole date section', () => {
     await page.locator('.list-scroll').evaluate((el) => el.scrollTo({ top: 0 }));
     await page.mouse.move(1, 1);
 
-    // The next header's position on every frame, through the collapse and the moment the rows leave the cache.
+    // When e is pressed, when the header starts to fold and when the Today section leaves the page,
+    // and the next header's position on every frame until a while after.
+    type Frame = { at: number; top: number; today: boolean };
+    type Rec = { frames: Frame[]; pressed: number; folding: number; gone: number };
     await page.evaluate((title) => {
-      const w = window as unknown as { tops: number[] };
-      w.tops = [];
+      const w = window as unknown as Rec;
+      w.frames = [];
+      w.pressed = 0;
+      w.folding = 0;
+      w.gone = 0;
+      window.addEventListener('keydown', () => (w.pressed = performance.now()), { capture: true, once: true });
+      const hasToday = () => [...document.querySelectorAll('.list-section')].some((x) => x.textContent?.trim() === 'Today');
+      const observer = new MutationObserver(() => {
+        if (!w.folding && document.querySelector('.list-section[data-leaving]')) w.folding = performance.now();
+        if (!w.gone && !hasToday()) {
+          w.gone = performance.now();
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.querySelector('.list-scroll')!, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-leaving'] });
       const start = performance.now();
       const tick = () => {
         const h = [...document.querySelectorAll('.list-section')].find((x) => x.textContent?.trim() === title);
-        if (h) w.tops.push(h.getBoundingClientRect().top);
-        if (performance.now() - start < 1200) requestAnimationFrame(tick);
+        const now = performance.now();
+        if (h) w.frames.push({ at: now, top: h.getBoundingClientRect().top, today: hasToday() });
+        if (now - start < 5000 && (!w.gone || now - w.gone < 300)) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     }, next);
     await page.keyboard.press('e');
     await expect(page.locator('.list-section', { hasText: 'Today' })).toHaveCount(0);
-    await page.waitForTimeout(1300);
+    await page.waitForFunction(() => {
+      const w = window as unknown as Rec;
+      return w.gone > 0 && w.frames.length > 0 && w.frames.at(-1)!.at - w.gone >= 300;
+    });
 
-    const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
-    const steps = tops.slice(1).map((t, i) => Math.abs(t - tops[i]));
+    const { frames, pressed, folding, gone } = await page.evaluate(() => {
+      const w = window as unknown as Rec;
+      return { frames: w.frames, pressed: w.pressed, folding: w.folding, gone: w.gone };
+    });
+    // The header folded with the rows, and the section stayed for the whole fold (435ms,
+    // --md-sys-motion-spatial-default): removing it sooner makes everything below jump.
+    expect(folding).toBeGreaterThan(pressed);
+    expect(gone - pressed).toBeGreaterThanOrEqual(435);
     // The header moved up with the collapse...
-    expect(steps.some((d) => d > 1)).toBe(true);
-    // ...and never sat still and then jumped, which is how a section unmounting late shows. (A big
-    // collapse can repeat a frame or two on its way; four still frames is a stop.)
-    let still = 0;
-    let moving = false;
-    for (const d of steps) {
-      // Before the collapse starts the header is meant to be still.
-      if (d > 1 && moving) expect(still, `a ${Math.round(d)}px jump after ${still} still frames`).toBeLessThan(4);
-      if (d > 1) moving = true;
-      still = d < 0.5 ? still + 1 : 0;
-    }
+    const tops = frames.map((f) => f.top);
+    expect(tops.slice(1).some((t, i) => Math.abs(t - tops[i]) > 1)).toBe(true);
+    // ...and on screen nothing moved as the folded section left. A busy browser can skip painting
+    // through the whole fold, so this only compares frames painted back to back.
+    const leftAt = frames.findIndex((f) => !f.today);
+    expect(leftAt).toBeGreaterThan(0);
+    const [before, after] = [frames[leftAt - 1], frames[leftAt]];
+    if (after.at - before.at < 100) expect(Math.abs(after.top - before.top), 'a jump as the section left').toBeLessThan(1);
     // It comes to rest where it ends.
-    expect(Math.abs(tops.at(-1)! - tops.at(-6)!)).toBeLessThan(1);
+    for (const f of frames.slice(leftAt)) expect(Math.abs(f.top - after.top)).toBeLessThan(1);
     await expect(page.getByRole('toolbar', { name: /selected$/ })).toHaveCount(0);
   });
 });

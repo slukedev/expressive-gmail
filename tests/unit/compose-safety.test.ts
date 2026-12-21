@@ -269,6 +269,16 @@ describe('inline pictures in the editor', () => {
     t.querySelector('img')!.setAttribute('src', 'data:image/png;base64,iVBORw==');
     expect(outgoingHtml(t.innerHTML)).toBe('<div><img alt="" src="cid:logo"></div>');
   });
+
+  it('lose a Content-ID that could close the attribute instead of sending a different one', () => {
+    for (const cid of ['lo"go', "lo'go", 'lo go', 'lo<go>', 'lo\\go']) {
+      const t = document.createElement('div');
+      const img = document.createElement('img');
+      img.setAttribute('data-cid', cid);
+      t.append(img);
+      expect(outgoingHtml(t.innerHTML)).toBe('<img>');
+    }
+  });
 });
 
 describe('composing full screen by default', () => {
