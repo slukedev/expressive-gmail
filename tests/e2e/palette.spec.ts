@@ -135,7 +135,10 @@ test.describe('command palette', () => {
     const run = p.option(/^Search all mail for “from:priya”/);
     await expect(run).toBeVisible();
     await expect(run.locator('.palette__op')).toHaveText(['from:priya']);
-    const result = p.dialog.getByRole('group', { name: 'Mail' }).getByRole('option').nth(1);
+    // Wait for the mail found for the whole query, not an earlier part of it.
+    const mailGroup = p.dialog.getByRole('group', { name: 'Mail' });
+    await expect(mailGroup).not.toHaveAttribute('aria-busy', 'true');
+    const result = mailGroup.getByRole('option').nth(1);
     await expect(result).toBeVisible();
     const subject = (await result.locator('.palette__title').innerText()).trim();
     await page.keyboard.press('ArrowDown');

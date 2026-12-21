@@ -116,7 +116,10 @@ test.describe('keyboard and focus', () => {
     await page.keyboard.press('j');
     await page.keyboard.press('l');
     const menu = page.getByRole('menu');
-    await menu.getByRole('textbox').fill('Conference 2027');
+    // Typing goes to the search field, even once the menu has highlighted its first label.
+    await expect(menu.getByRole('menuitemcheckbox').first()).toHaveAttribute('data-highlighted');
+    await expect(menu.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Conference 2027');
     await menu.getByRole('menuitem', { name: 'Create “Conference 2027”' }).click();
     const dialog = page.getByRole('dialog', { name: 'New label' });
     await expect(dialog.getByRole('textbox', { name: 'Label name' })).toHaveValue('Conference 2027');
@@ -152,7 +155,8 @@ test.describe('keyboard and focus', () => {
     await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused();
     for (let i = 0; i < 30; i++) {
       await page.keyboard.press(tab);
-      expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+      // Tabbing off either end lands on a focus guard first, which hands focus back in a moment later.
+      await expect.poll(() => menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     }
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();

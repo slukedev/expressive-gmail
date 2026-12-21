@@ -103,9 +103,12 @@ test.describe('search and navigation', () => {
     await page.keyboard.press('Escape');
     await expect(picker).toBeHidden();
     await expect(form).toBeVisible();
-    // Even when Escape comes before focus has moved into the picker.
-    await form.getByRole('button', { name: /^Choose date/ }).click();
-    await page.keyboard.press('Escape');
+    // Even when Escape comes before focus has moved into the picker: sent from the button, it's that case every time.
+    // The open picker hides the form from role queries, so hold on to the button itself.
+    const choose = await form.getByRole('button', { name: /^Choose date/ }).elementHandle();
+    await choose!.click();
+    await expect(picker).toBeVisible();
+    await choose!.dispatchEvent('keydown', { key: 'Escape', bubbles: true });
     await expect(picker).toBeHidden();
     await expect(form).toBeVisible();
 

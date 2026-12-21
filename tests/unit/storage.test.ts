@@ -63,6 +63,12 @@ describe('local data read back from storage', () => {
     expect(useLocal.getState().safeMessages).toEqual(['msg-f:9']);
   });
 
+  it('senders whose images load, stored under their earlier name, are kept', async () => {
+    await fakeBrowser.storage.local.set({ 'bg.local.v1': { trustedImageSenders: ['news@example.com'] } });
+    await loadLocal();
+    expect(useLocal.getState().showImagesFrom).toEqual(['news@example.com']);
+  });
+
   it('a stored value that is not an object at all is ignored', async () => {
     await fakeBrowser.storage.local.set({ 'bg.local.v1': 'broken' });
     await loadLocal();
