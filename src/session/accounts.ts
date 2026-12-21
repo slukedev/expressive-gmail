@@ -1,11 +1,14 @@
 import type { SignedInAccount } from '../shared/accounts-rpc';
 import { isProfilePhotoUrl, parseAccountLabel, publicPhoto, sizedPhoto } from './account';
+import { timeoutSignal } from '../shared/timeout';
 
 // Signed-in accounts come from Gmail's atom feed (/mail/u/N/feed/atom): a few hundred bytes with the
 // address in the title and the unread count, so listing them doesn't load Gmail.
 
 /** Gmail's limit per browser. */
 const MAX_ACCOUNTS = 10;
+/** One stalled slot would otherwise hold up every account after it. */
+const FETCH_TIMEOUT_MS = 20_000;
 
 export function feedUrl(origin: string, index: number): string {
   return `${origin}/mail/u/${index}/feed/atom`;
@@ -21,7 +24,7 @@ export function parseAtomFeed(body: string): { email?: string; unread?: number }
 
 async function readFeed(fetchFn: typeof fetch, origin: string, index: number): Promise<{ email?: string; unread?: number } | 'empty' | 'failed'> {
   try {
-    const response = await fetchFn(feedUrl(origin, index), { credentials: 'include', cache: 'no-store' });
+    const response = await fetchFn(feedUrl(origin, index), { credentials: 'include', cache: 'no-store', signal: timeoutSignal(FETCH_TIMEOUT_MS) });
     // A slot nobody's signed in to sends you to the sign-in page (or back to /u/0), or refuses outright.
     if (/accounts\.google\.com/.test(response.url) || [401, 403, 404].includes(response.status)) return 'empty';
     if (!response.ok) return 'failed';
@@ -126,7 +129,7 @@ export async function listAccountsWithSlots(
   const tries: string[] = [];
   for (const { url, method } of LIST_ACCOUNTS_REQUESTS) {
     try {
-      const res = await fetchFn(url, { method, credentials: 'include', cache: 'no-store' });
+      const res = await fetchFn(url, { method, credentials: 'include', cache: 'no-store', signal: timeoutSignal(FETCH_TIMEOUT_MS) });
       if (!res.ok) {
         tries.push(`${method} HTTP ${res.status}`);
         continue;
@@ -252,7 +255,7 @@ export async function readProfiles(
   await Promise.all(
     accounts.map(async ({ index, email }) => {
       try {
-        const response = await fetchFn(`${origin}/mail/u/${index}/`, { credentials: 'include' });
+        const response = await fetchFn(`${origin}/mail/u/${index}/`, { credentials: 'include', signal: timeoutSignal(FETCH_TIMEOUT_MS) });
         if (!response.ok || /accounts\.google\.com/.test(response.url)) return;
         const profile = profileFromPage(await response.text(), email);
         if (profile.name || profile.photoUrl) out[index] = profile;

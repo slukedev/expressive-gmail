@@ -126,7 +126,7 @@ export const MessageCard = memo(function MessageCard({ message, threadId, expand
             {/* The address stays out of the way until you point at the header or tab into it. */}
             {message.from.name && <span className="msg__email">&lt;{message.from.email}&gt;</span>}
           </div>
-          <Recipients message={message} me={me} />
+          <Recipients message={message} />
         </div>
         <div className="msg__actions">
           <span className="msg__when" title={fullDate(message.date)}>
@@ -206,10 +206,8 @@ export const MessageCard = memo(function MessageCard({ message, threadId, expand
                 <MenuItem
                   icon="gpp_maybe"
                   danger
-                  onClick={() => {
-                    void mail.spam([threadId]);
-                    snack('Reported as phishing and moved to Spam');
-                  }}
+                  // mail.spam answers with its own snackbar (with Undo) once the move lands, or says it failed.
+                  onClick={() => void mail.spam([threadId])}
                 >
                   Report phishing
                 </MenuItem>
@@ -280,10 +278,10 @@ function hasRemoteImages(html?: string) {
   return !!html && /<img[^>]+src=["']?https?:/i.test(html);
 }
 
-function Recipients({ message, me }: { message: Message; me?: string }) {
+function Recipients({ message }: { message: Message }) {
   const mine = useMe();
-  const to = addressList(message.to, me) || 'undisclosed recipients';
-  const cc = message.cc.length ? `, cc: ${addressList(message.cc, me)}` : '';
+  const to = addressList(message.to, mine) || 'undisclosed recipients';
+  const cc = message.cc.length ? `, cc: ${addressList(message.cc, mine)}` : '';
   return (
     <Popover.Root>
       <Popover.Trigger className="msg__to" onClick={(e) => e.stopPropagation()}>

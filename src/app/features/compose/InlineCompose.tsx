@@ -6,6 +6,7 @@ import { Avatar } from '../../ui/Avatar';
 import { IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu, MenuRadioGroup, MenuRadioItem } from '../../ui/Menu';
+import { reducedMotion } from '../../ui/motion';
 import { ComposeForm } from './ComposeForm';
 import { switchMode } from './open';
 import { SaveStatus } from './SaveStatus';
@@ -21,7 +22,7 @@ export function InlineCompose({ draft }: { draft: ComposeDraft }) {
   const opener = useRef<Element | null>(null);
   useEffect(() => {
     opener.current = document.activeElement;
-    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    ref.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
   }, [draft.key]);
   const close = () => {
     const back = opener.current;

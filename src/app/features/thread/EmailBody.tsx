@@ -389,11 +389,10 @@ html{background:transparent;color:${text};color-scheme:${light ? 'light' : 'dark
 body{font:400 14px/1.5 'Google Sans Flex','Google Sans Text',Roboto,Arial,sans-serif;letter-spacing:.1px;overflow-wrap:break-word;overflow-x:auto;overflow-y:hidden;padding:${designed ? '16px' : '0'};}
 ${designed ? '' : /* Mail a person wrote reads at BodyLarge and stops at a comfortable measure. */ 'body{font-size:16px;line-height:24px;letter-spacing:.15px;max-width:72ch}'}
 :where(body:not([link])) a{color:${link}}
-img{transition:opacity .15s}
 img[data-bg-wait]{opacity:0}
-@media (prefers-reduced-motion:reduce){img{transition:none}}
 a[aria-disabled]{cursor:not-allowed;opacity:.7}
 img{max-width:100%;height:auto;transition:opacity .25s cubic-bezier(.05,.7,.1,1)}
+@media (prefers-reduced-motion:reduce){img{transition:none}}
 img[data-loading],img[data-cid]{opacity:0}
 table{max-width:100%}
 img[data-blocked-src]{display:inline-block;min-width:24px;min-height:24px;background:#e9eef6;border-radius:8px}

@@ -133,6 +133,16 @@ describe('retries and errors', () => {
     expect(net.calls).toHaveLength(3);
   });
 
+  it('does not try a timed-out request again', async () => {
+    const { net, backend, sleeps } = setup();
+    net.on('GET', /\/profile$/, () => {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    });
+    await expect(backend.getAccount()).rejects.toMatchObject({ code: 'network', retryable: true });
+    expect(net.calls).toHaveLength(1);
+    expect(sleeps).toEqual([]);
+  });
+
   it('asks for a fresh token once after a 401, then fails as unauthenticated', async () => {
     const { net, backend, tokens } = setup();
     net.on('GET', /\/profile$/, (c) => (c.headers.Authorization === 'Bearer fresh-token' ? json({ error: { code: 401, message: 'Invalid Credentials' } }, 401) : json({ error: { code: 401, message: 'Invalid Credentials' } }, 401)));
@@ -307,6 +317,34 @@ describe('emulated snooze and mute', () => {
     });
     await wakeSnoozed(async () => 'tok', { fetchImpl: net.fetchImpl, storage, now: () => 1_000_000, sleep: async () => {} });
     expect(storage.data[SNOOZE_STORAGE_KEY]).toEqual({ fresh: 5_000_000 });
+  });
+
+  it('moving a snoozed thread to the inbox by hand ends its snooze', async () => {
+    const storage = memoryStore({ [SNOOZE_STORAGE_KEY]: { t1: 5_000_000, t2: 6_000_000 }, [HELPER_LABELS_STORAGE_KEY]: { snoozed: 'Label_snz' } });
+    const { net, backend } = setup(storage);
+    net.on('POST', /\/threads\/t1\/modify$/, () => json({}));
+    await backend.modifyThreads(['t1'], { add: ['INBOX'], remove: ['SPAM', 'TRASH'] });
+    expect(JSON.parse(net.calls[0].body)).toEqual({ addLabelIds: ['INBOX'], removeLabelIds: ['SPAM', 'TRASH', 'Label_snz'] });
+    expect(storage.data[SNOOZE_STORAGE_KEY]).toEqual({ t2: 6_000_000 });
+  });
+
+  it('trashing a snoozed thread ends its snooze so it does not wake into the inbox', async () => {
+    const storage = memoryStore({ [SNOOZE_STORAGE_KEY]: { t1: 5_000_000 }, [HELPER_LABELS_STORAGE_KEY]: { snoozed: 'Label_snz' } });
+    const { net, backend } = setup(storage);
+    net.on('POST', /\/threads\/t1\/trash$/, () => json({})).on('POST', /\/threads\/t1\/modify$/, () => json({}));
+    await backend.trashThreads(['t1']);
+    expect(JSON.parse(net.calls[1].body)).toEqual({ addLabelIds: [], removeLabelIds: ['Label_snz'] });
+    expect(storage.data[SNOOZE_STORAGE_KEY]).toEqual({});
+  });
+
+  it('archiving or trashing a thread that is not snoozed sends nothing extra', async () => {
+    const storage = memoryStore({ [SNOOZE_STORAGE_KEY]: { other: 5_000_000 } });
+    const { net, backend } = setup(storage);
+    net.on('POST', /\/threads\/t1\/(trash|modify)$/, () => json({}));
+    await backend.modifyThreads(['t1'], { add: ['INBOX'] });
+    await backend.trashThreads(['t1']);
+    expect(net.calls.map((c) => c.url.replace(/^.*\/threads\//, ''))).toEqual(['t1/modify', 't1/trash']);
+    expect(storage.data[SNOOZE_STORAGE_KEY]).toEqual({ other: 5_000_000 });
   });
 
   it('wakeSnoozed does not ask for a token when nothing is due', async () => {

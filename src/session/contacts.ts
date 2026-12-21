@@ -5,6 +5,7 @@ import { accountIndexFromPath, sizedPhoto } from './account';
 import type { TokenSource } from './session';
 import { redactedShape, tag } from './shape';
 import { cap } from '../shared/bounded';
+import { timeoutSignal } from '../shared/timeout';
 
 /**
  * Recipient autocomplete and profile photos through People Stack, the service
@@ -467,6 +468,7 @@ export class PeopleStack {
         response = await this.o.fetch(`${PEOPLE_STACK}/${method}`, {
           method: 'POST',
           credentials: 'include',
+          signal: timeoutSignal(20_000),
           headers: {
             'Content-Type': 'application/json+protobuf',
             'X-Goog-Api-Key': key,

@@ -29,6 +29,8 @@ import { Diagnostics } from '../../ui/Diagnostics';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { applyPictureColors, usePictureChoice } from '../wallpaper/colors';
 import { keyLabel } from '../../ui/keys';
+import { reducedMotion } from '../../ui/motion';
+import { useHeld } from '../../lib/useHeld';
 import { SidebarSettings } from './SidebarSettings';
 import { UiScaleChoice } from './UiScaleChoice';
 import { uiScaleAvailable } from '../../theme/uiScale';
@@ -797,6 +799,8 @@ function LabelsSettings() {
   const { data: labels = [] } = useLabels();
   const [editing, setEditing] = useState<{ open: boolean; label?: Label }>({ open: false });
   const [deleting, setDeleting] = useState<Label | null>(null);
+  // The dialog keeps its words while it fades out.
+  const shownLabel = useHeld(deleting);
   const dark = useResolvedDark();
   const user = labels.filter((l) => l.type === 'user').sort((a, b) => a.name.localeCompare(b.name));
   return (
@@ -846,7 +850,7 @@ function LabelsSettings() {
       <Dialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete “${deleting?.name}”?`}
+        title={`Delete “${shownLabel?.name}”?`}
         description="Conversations keep everything else; they just lose this label."
         actions={
           <>
@@ -856,7 +860,8 @@ function LabelsSettings() {
             <Button
               variant="text"
               onClick={async () => {
-                const l = deleting!;
+                const l = deleting;
+                if (!l) return;
                 setDeleting(null);
                 try {
                   await backend().deleteLabel(l.id);
@@ -1094,7 +1099,7 @@ function Connection() {
             className={cx('choice-card', kind === o.value && 'choice-card--selected')}
             onClick={() => {
               if (o.value !== 'api') return updateSettings({ backend: o.value });
-              apiRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              apiRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
               apiRef.current?.querySelector('input')?.focus({ preventScroll: true });
             }}
           >

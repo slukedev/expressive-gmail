@@ -129,6 +129,8 @@ function AsideRow({ item }: { item: AsideItem }) {
         aria-label={`${name}, ${item.subject || '(no subject)'}. Set aside ${listDate(item.addedAt)}.`}
         onClick={open}
         onKeyDown={(e) => {
+          // Keys on the Done button inside belong to it: without this, Enter there would open the thread instead.
+          if (e.target !== e.currentTarget) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             open();

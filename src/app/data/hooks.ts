@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import type { View } from '../router/routes';
 import { useSettings } from '../state/settings';
-import { backend, keys, queryClient, shareListById, withPendingUnread, withRecentChanges } from './client';
+import { backend, keys, queryClient, shareListById, withPendingUnread, withRecentChanges, withRecentThreadChanges } from './client';
 import { keepPhoto } from './bootCache';
 import type { Account } from './types';
 import { viewQuery } from './views';
@@ -59,7 +59,7 @@ const THREAD_STALE_MS = 5 * 60_000;
 export function useThread(threadId: string | undefined) {
   return useQuery({
     queryKey: keys.thread(threadId ?? ''),
-    queryFn: () => backend().getThread(threadId!),
+    queryFn: async () => withRecentThreadChanges(await backend().getThread(threadId!)),
     enabled: !!threadId,
     staleTime: THREAD_STALE_MS,
   });
@@ -68,7 +68,7 @@ export function useThread(threadId: string | undefined) {
 export function prefetchThread(threadId: string) {
   return queryClient.prefetchQuery({
     queryKey: keys.thread(threadId),
-    queryFn: () => backend().getThread(threadId),
+    queryFn: async () => withRecentThreadChanges(await backend().getThread(threadId)),
     staleTime: THREAD_STALE_MS,
   });
 }

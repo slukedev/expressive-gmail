@@ -59,7 +59,7 @@
   pointer-events: none;
   transition: opacity var(--md-sys-motion-effects-fast);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .pkg-updates__row--link:hover {
     border-radius: var(--md-sys-shape-corner-medium);
   }

@@ -356,8 +356,9 @@ export class GmailPage {
   cancelSend(threadId: string, view: FolderView = { landmarks: [] }): Promise<void> {
     return this.serial(async () => {
       const opened = new Set(this.composes());
-      if (!(await this.findRow('scheduled', threadId, view))) throw new GmailPageError("Couldn't find the message in Gmail's Scheduled folder.");
-      this.press(this.row(threadId)!);
+      const row = (await this.findRow('scheduled', threadId, view)) ? this.row(threadId) : null;
+      if (!row) throw new GmailPageError("Couldn't find the message in Gmail's Scheduled folder.");
+      this.press(row);
       const button = await this.until(() => this.named(CANCEL_SEND), 'find Cancel send');
       const toast = this.toastText();
       this.press(button);
@@ -671,8 +672,10 @@ export class GmailPage {
     return ids;
   }
 
+  /** Matches the id with or without the leading `#`, as shownIds() does. */
   private row(threadId: string): HTMLElement | null {
-    for (const el of this.doc.querySelectorAll<HTMLElement>(`[data-thread-id="#${CSS.escape(threadId)}"]`)) {
+    const id = CSS.escape(threadId);
+    for (const el of this.doc.querySelectorAll<HTMLElement>(`[data-thread-id="#${id}"], [data-thread-id="${id}"]`)) {
       const row = el.closest<HTMLElement>('tr');
       if (row && this.shown(row)) return row;
     }

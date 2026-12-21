@@ -13,6 +13,7 @@ import { header } from './payload';
 
 const RECENT_TTL_MS = 30 * 60 * 1000;
 const PHOTO_BOOK_TTL_MS = 30 * 60 * 1000;
+const BOOK_RETRY_MS = 5 * 60 * 1000;
 const LIMIT = 15;
 /** Pages of 1000; enough for nearly everyone, bounded for the rest. */
 const BOOK_PAGES = 3;
@@ -53,6 +54,7 @@ export class ContactSearch {
   private recentLoading?: Promise<Contact[]>;
   private book?: { at: number; photos: Map<string, string> };
   private bookLoading?: Promise<Map<string, string> | undefined>;
+  private bookFailedAt?: number;
 
   constructor(
     private readonly http: HttpClient,
@@ -131,6 +133,8 @@ export class ContactSearch {
   /** By lowercased address; undefined when neither can be listed. */
   private photoBook(): Promise<Map<string, string> | undefined> {
     if (this.book && this.now() - this.book.at < PHOTO_BOOK_TTL_MS) return Promise.resolve(this.book.photos);
+    // Neither listing answered lately (no scope, or offline): don't ask again for every batch of avatars.
+    if (this.bookFailedAt !== undefined && this.now() - this.bookFailedAt < BOOK_RETRY_MS) return Promise.resolve(undefined);
     this.bookLoading ??= this.loadBook().finally(() => {
       this.bookLoading = undefined;
     });
@@ -163,7 +167,11 @@ export class ContactSearch {
         // Missing scope or a hiccup: the other listing may still answer.
       }
     }
-    if (!listed) return undefined;
+    if (!listed) {
+      this.bookFailedAt = this.now();
+      return undefined;
+    }
+    this.bookFailedAt = undefined;
     this.book = { at: this.now(), photos };
     return photos;
   }

@@ -59,6 +59,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save(now = false) {
   clearTimeout(saveTimer);
   const write = () => {
+    saveTimer = undefined;
     const { records, searches } = useTracking.getState();
     const at = Date.now();
     writeKey(KEY, { records: prune(records, at), searches: searches.filter((t) => at - t < 3_600_000) } satisfies Saved).catch(() => undefined);
@@ -235,14 +236,18 @@ async function refreshTracking(key: string, history = false, now = Date.now()) {
 }
 
 let started = false;
-let halt: (() => void) | undefined;
+let halt: ((flush?: boolean) => void) | undefined;
 
 /** Loads saved records and reads packages from everything the app fetches. Starting again while running shares the run. */
 export function startTracking(): () => void {
   if (!started) {
     started = true;
     let live = true;
-    void readKey<unknown>(KEY).then((v) => live && mergeSaved(sanitize(v)));
+    let loaded = false;
+    void readKey<unknown>(KEY).then((v) => {
+      loaded = true;
+      if (live) mergeSaved(sanitize(v));
+    });
     const unwatch = watchKey(KEY, (v) => live && mergeSaved(sanitize(v)));
     const cache = queryClient.getQueryCache();
     const read = (queryKey: readonly unknown[], data: unknown) => {
@@ -253,13 +258,16 @@ export function startTracking(): () => void {
     const unsubscribe = cache.subscribe((e) => {
       if (e.type === 'updated' && e.action.type === 'success') read(e.query.queryKey, e.query.state.data);
     });
-    halt = () => {
+    halt = (flush = true) => {
+      // A switch of account or scope unmounts the watchers: what changed in the last moment still gets written.
+      if (flush && loaded && saveTimer !== undefined) save(true);
       live = false;
       started = false;
       halt = undefined;
       unwatch();
       unsubscribe();
       clearTimeout(saveTimer);
+      saveTimer = undefined;
     };
   }
   return () => halt?.();
@@ -267,7 +275,8 @@ export function startTracking(): () => void {
 
 /** Deletes every record kept in this browser. */
 export function clearTracking() {
-  halt?.();
+  // No flush: that write could land after the removal below.
+  halt?.(false);
   seenThreads.clear();
   seenSummaries.clear();
   useTracking.setState({ records: {}, searches: [], byThread: {}, checking: {} });

@@ -160,6 +160,8 @@ function LargeRow({ thread }: { thread: ThreadSummary }) {
         tabIndex={0}
         onClick={open}
         onKeyDown={(e) => {
+          // Keys on the Delete button inside belong to it: without this, Enter there would open the thread instead.
+          if (e.target !== e.currentTarget) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             open();

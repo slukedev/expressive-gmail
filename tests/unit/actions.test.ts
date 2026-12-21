@@ -116,6 +116,45 @@ describe('mail actions undo', () => {
     expect(snacks.at(-1)?.message).toBe('Nothing to undo');
   });
 
+  it('undo with z cannot be run a second time from the snackbar', async () => {
+    const { b, calls } = fakeBackend();
+    setBackend(b);
+    await mail.archive(['x']);
+    calls.length = 0;
+    const undoButton = snacks.find((s) => s.onClick)!.onClick!;
+    undoLast();
+    await flush();
+    undoButton();
+    await flush();
+
+    expect(calls).toHaveLength(1);
+    expect(snacks.filter((s) => s.message === 'Action undone')).toHaveLength(1);
+  });
+
+  it('reads label counts again once the undo is written, not only before', async () => {
+    let release!: () => void;
+    const b = {
+      kind: 'demo',
+      capabilities: {},
+      modifyThreads: vi.fn(async (_ids: string[], change: LabelChange) => (change.add?.includes('UNREAD') ? new Promise<void>((r) => (release = r)) : undefined)),
+    } as unknown as MailBackend;
+    setBackend(b);
+    queryClient.setQueryData(keys.labels, [{ id: 'INBOX', name: 'Inbox', type: 'system', unreadCount: 1 }]);
+    queryClient.setQueryData(keys.threads('in:inbox', { kind: 'folder', folder: 'inbox' }), {
+      pages: [{ threads: [summary('r', ['INBOX', 'UNREAD'])] }],
+      pageParams: [undefined],
+    });
+    await mail.markRead(['r'], true);
+    undoLast();
+    await flush();
+    // Settle the invalidation restore() made, so the next one is visible.
+    queryClient.setQueryData(keys.labels, [{ id: 'INBOX', name: 'Inbox', type: 'system', unreadCount: 0 }]);
+    expect(queryClient.getQueryState(keys.labels)?.isInvalidated).toBe(false);
+    release();
+    await flush();
+    expect(queryClient.getQueryState(keys.labels)?.isInvalidated).toBe(true);
+  });
+
   it('after undo, a list Gmail answers with the old state still shows the thread back in the inbox', async () => {
     const { b } = fakeBackend();
     setBackend(b);

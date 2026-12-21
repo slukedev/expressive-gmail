@@ -45,7 +45,8 @@ export function ThreadNote({ threadId, onClose }: { threadId: string; onClose: (
       <IconButton
         icon="close"
         size="xs"
-        label={note ? 'Delete note' : 'Close note'}
+        // Typed text counts: the textarea's blur saves it just before this click clears it.
+        label={note || text.trim() ? 'Delete note' : 'Close note'}
         onClick={() => {
           local.setNote(threadId, '');
           onClose();

@@ -5,6 +5,7 @@ import { mail } from '../../data/actions';
 import { backend } from '../../data/client';
 import type { ThreadSummary } from '../../data/types';
 import { isMe, listDate } from '../../lib/format';
+import { useHeld } from '../../lib/useHeld';
 import { useMe } from '../../data/hooks';
 import { registrableDomain } from '../../data/brands';
 import { navigate } from '../../router/useRoute';
@@ -34,6 +35,8 @@ export function SubscriptionsView() {
   const [sort, setSort] = useState<'volume' | 'recent' | 'unread'>('volume');
   const [confirm, setConfirm] = useState<{ sender: Sender; action: 'archive' | 'trash' } | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
+  // The dialog keeps its words while it fades out.
+  const asked = useHeld(confirm);
   const q = useInfiniteQuery({
     queryKey: ['subscriptions', QUERY],
     queryFn: ({ pageParam }) => backend().listThreads({ q: QUERY, pageToken: pageParam, pageSize: 50 }),
@@ -164,8 +167,8 @@ export function SubscriptionsView() {
       <Dialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={confirm ? `${confirm.action === 'archive' ? 'Archive' : 'Delete'} ${confirm.sender.threads.length === 1 ? 'one email' : `${confirm.sender.threads.length} emails`}?` : ''}
-        description={confirm ? `Everything from ${confirm.sender.name ?? confirm.sender.email} in the last six months. You can undo right after.` : ''}
+        title={asked ? `${asked.action === 'archive' ? 'Archive' : 'Delete'} ${asked.sender.threads.length === 1 ? 'one email' : `${asked.sender.threads.length} emails`}?` : ''}
+        description={asked ? `Everything from ${asked.sender.name ?? asked.sender.email} in the last six months. You can undo right after.` : ''}
         actions={
           <>
             <Button variant="text" onClick={() => setConfirm(null)}>
@@ -174,14 +177,15 @@ export function SubscriptionsView() {
             <Button
               variant="text"
               onClick={() => {
-                const c = confirm!;
+                const c = confirm;
+                if (!c) return;
                 setConfirm(null);
                 const ids = c.sender.threads.map((t) => t.id);
                 void (c.action === 'archive' ? mail.archive(ids) : mail.trash(ids));
                 setDone((d) => new Set(d).add(c.sender.email.toLowerCase()));
               }}
             >
-              {confirm?.action === 'archive' ? 'Archive all' : 'Delete all'}
+              {asked?.action === 'archive' ? 'Archive all' : 'Delete all'}
             </Button>
           </>
         }

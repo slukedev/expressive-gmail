@@ -31,17 +31,27 @@ function Popup() {
   const [source, setSource] = useState('session');
   const [waiting, setWaiting] = useState<SwitchableTab[]>([]);
   useEffect(() => {
-    void browser.storage.local.get(['bg.enabled', 'bg.settings.v1']).then((s) => {
-      setEnabled(s['bg.enabled'] !== false);
-      const saved = (s['bg.settings.v1'] as { backend?: string } | undefined)?.backend;
-      setSource(saved && saved in SOURCES ? saved : 'session');
-    });
+    browser.storage.local.get(['bg.enabled', 'bg.settings.v1']).then(
+      (s) => {
+        setEnabled(s['bg.enabled'] !== false);
+        const saved = (s['bg.settings.v1'] as { backend?: string } | undefined)?.backend;
+        setSource(saved && saved in SOURCES ? saved : 'session');
+      },
+      // On by default, as the content script reads it.
+      () => setEnabled(true),
+    );
   }, []);
   const reload = (tabs: SwitchableTab[]) => Promise.allSettled(tabs.map((t) => browser.tabs.reload(t.id)));
   const toggle = async (on: boolean) => {
     setEnabled(on);
     setWaiting([]);
-    await browser.storage.local.set({ 'bg.enabled': on });
+    try {
+      await browser.storage.local.set({ 'bg.enabled': on });
+    } catch {
+      // Nothing changed, so the switch goes back to what is in effect.
+      setEnabled(!on);
+      return;
+    }
     const tabs = await switchableTabs();
     await reload(tabs.filter((t) => !t.unsent));
     setWaiting(tabs.filter((t) => t.unsent));

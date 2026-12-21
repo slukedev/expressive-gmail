@@ -265,7 +265,7 @@ function PlaceMenu({
  */
 function useDragSort(container: React.RefObject<HTMLElement | null>, onMove: (id: string, place: Place, index: number) => void) {
   const [active, setActive] = useState<string | null>(null);
-  const state = useRef<{ id: string; row: HTMLElement; startY: number; startTop: number; startScroll: number; y: number; scroller: HTMLElement | null; raf: number } | null>(null);
+  const state = useRef<{ id: string; row: HTMLElement; startY: number; startTop: number; startScroll: number; y: number; scroller: HTMLElement | null; raf: number; last?: number } | null>(null);
   const moveRef = useRef(onMove);
   useLayoutEffect(() => {
     moveRef.current = onMove;
@@ -300,12 +300,15 @@ function useDragSort(container: React.RefObject<HTMLElement | null>, onMove: (id
 
   useLayoutEffect(position);
 
-  const autoscroll = () => {
+  const autoscroll = (now: number) => {
     const s = state.current;
     if (!s?.scroller) return;
     const r = s.scroller.getBoundingClientRect();
     const edge = 48;
-    const speed = s.y < r.top + edge ? -(r.top + edge - s.y) / 4 : s.y > r.bottom - edge ? (s.y - (r.bottom - edge)) / 4 : 0;
+    // Pixels per 60Hz frame, scaled by the time since the last one so 120Hz scrolls no faster.
+    const elapsed = s.last === undefined ? 0 : Math.min(now - s.last, 64) / (1000 / 60);
+    s.last = now;
+    const speed = (s.y < r.top + edge ? -(r.top + edge - s.y) / 4 : s.y > r.bottom - edge ? (s.y - (r.bottom - edge)) / 4 : 0) * elapsed;
     if (speed) {
       s.scroller.scrollTop += speed;
       target();

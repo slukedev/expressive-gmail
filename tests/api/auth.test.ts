@@ -194,6 +194,23 @@ describe('UI token provider', () => {
     expect(sent[2]).toMatchObject({ forceRefresh: true });
   });
 
+  it('a forced refresh after a 401 does not join an ordinary request already on its way', async () => {
+    const sent: OAuthMessage[] = [];
+    let answer!: () => void;
+    const provider = createTokenProvider(async (m) => {
+      sent.push(m);
+      if (!(m as { forceRefresh?: boolean }).forceRefresh) await new Promise<void>((r) => (answer = r));
+      return { token: (m as { forceRefresh?: boolean }).forceRefresh ? 'fresh' : 'stale', expiresAt: 120_000, email: 'sam@example.org' };
+    }, () => 0);
+    const ordinary = provider();
+    const forced = provider({ forceRefresh: true });
+    await Promise.resolve();
+    answer();
+    expect(await ordinary).toBe('stale');
+    expect(await forced).toBe('fresh');
+    expect(sent).toHaveLength(2);
+  });
+
   it('throws an unauthenticated BackendError when silent renewal fails', async () => {
     const provider = createTokenProvider(async () => ({ error: 'interaction-required', message: 'Sign in again' }));
     await expect(provider()).rejects.toMatchObject({ name: 'BackendError', code: 'unauthenticated' });

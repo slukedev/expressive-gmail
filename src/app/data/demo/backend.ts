@@ -614,10 +614,14 @@ class DemoBackend implements MailBackend {
 
   untrashThreads(threadIds: string[]): Promise<void> {
     return this.run(() => {
-      for (const t of this.mustThreads(threadIds)) {
-        for (const m of t.messages) m.labelIds = m.labelIds.filter((l) => l !== 'TRASH');
-        this.touch(t.id);
-      }
+      const threads = this.mustThreads(threadIds);
+      // Lagged like trashThreads, so an undo lands after the trash it takes back.
+      this.lagged(() => {
+        for (const t of threads) {
+          for (const m of t.messages) m.labelIds = m.labelIds.filter((l) => l !== 'TRASH');
+          this.touch(t.id);
+        }
+      });
     });
   }
 

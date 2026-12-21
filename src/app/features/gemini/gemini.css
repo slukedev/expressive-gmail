@@ -76,7 +76,7 @@
 .gemini-text code {
   font: 500 14px/20px ui-monospace, 'SF Mono', Menlo, monospace;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-surface-container-high);
 }
 /* A numbered pill that opens the email it came from. */
@@ -323,7 +323,7 @@
   min-height: 56px;
   padding: 8px 16px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
   text-align: start;
@@ -343,11 +343,11 @@
 @media (hover: hover) and (pointer: fine) {
   .gemini-prompt:hover {
     background: var(--md-sys-color-surface-container);
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
   }
 }
 .gemini-prompt:active {
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
 }
 .gemini-prompt:focus-visible {
   outline: 2px solid var(--md-sys-color-secondary);
@@ -452,7 +452,7 @@
   min-height: 52px;
   padding: 6px 8px 6px 12px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
   text-align: start;
@@ -504,7 +504,6 @@
 .gemini-source__meta {
   color: var(--md-sys-color-on-surface-variant);
 }
-.gemini-source > .material-symbols,
 .gemini-source > [class*='icon'] {
   color: var(--md-sys-color-on-surface-variant);
 }
@@ -542,7 +541,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 4px 4px 4px 20px;
-  border-radius: 28px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background: var(--md-sys-color-surface-container-high);
   transition: box-shadow var(--md-sys-motion-effects-fast);
 }
@@ -611,7 +610,7 @@
   height: 40px;
   padding: 0 16px 0 12px;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
@@ -625,7 +624,7 @@
   }
 }
 .gemini-summarize:active {
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 .gemini-summarize:focus-visible {
   outline: 2px solid var(--md-sys-color-secondary);
@@ -634,7 +633,7 @@
 .gemini-summary {
   margin: 0 0 12px;
   padding: 12px 16px 12px 20px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background:
     linear-gradient(
       135deg,
@@ -656,7 +655,6 @@
 .gemini-summary__spacer {
   flex: 1;
 }
-.gemini-summary__fold .material-symbols,
 .gemini-summary__fold > span {
   transition: transform var(--md-sys-motion-spatial-fast);
 }
@@ -695,7 +693,7 @@
 .gemini-answer {
   margin: 8px 0 12px;
   padding: 16px 16px 12px 20px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background:
     linear-gradient(
       135deg,
@@ -735,7 +733,7 @@
   padding: 0 12px;
   margin-inline-start: -12px;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background: none;
   color: var(--md-sys-color-primary);
   cursor: pointer;
@@ -772,7 +770,7 @@
   min-height: 64px;
   padding: 12px 16px 12px 12px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   text-align: start;
@@ -787,7 +785,7 @@
   }
 }
 .reply-suggest__card:active {
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 .reply-suggest__card:focus-visible,
 .reply-suggest__quick:focus-visible {
@@ -834,7 +832,7 @@
   height: 40px;
   padding: 0 16px 0 12px;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
@@ -848,7 +846,7 @@
   }
 }
 .reply-suggest__quick:active {
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 .reply-suggest__glyph {
   color: var(--md-sys-color-primary);
@@ -862,7 +860,7 @@
   display: flex;
   flex-direction: column;
   padding: 8px 16px 12px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
   box-shadow: var(--md-sys-elevation-2);
@@ -877,6 +875,12 @@
 .hmw[data-ending-style] {
   transform: translateY(8px) scale(0.98);
   opacity: 0;
+}
+/* It leaves on effects, as quickly as it fades. */
+.hmw[data-ending-style] {
+  transition:
+    transform var(--md-sys-motion-effects-fast),
+    opacity var(--md-sys-motion-effects-fast);
 }
 .hmw__head {
   display: flex;
@@ -905,7 +909,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   overflow: hidden;
 }
 /* An odd tile out takes the whole last row. */
@@ -952,7 +956,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 8px 8px 8px 16px;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container-high);
   transition: box-shadow var(--md-sys-motion-effects-fast);
 }
@@ -989,7 +993,7 @@
   max-height: 300px;
   overflow-y: auto;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container-high);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1024,7 +1028,7 @@
   height: 32px;
   padding: 0 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
@@ -1035,7 +1039,7 @@
 @media (hover: hover) and (pointer: fine) {
   .hmw__chip:hover {
     background: var(--md-sys-color-surface-container-highest);
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
   }
 }
 .hmw__chip:focus-visible {
@@ -1055,7 +1059,7 @@
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
 }
 .hmw__fix {
   display: flex;
@@ -1141,7 +1145,7 @@
   gap: 4px;
   min-height: 72px;
   padding: 8px 12px 8px 4px;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--row-unread);
   transition:
     background-color var(--md-sys-motion-effects-fast),
@@ -1169,7 +1173,7 @@
   min-width: 0;
   padding: 4px 8px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   background: none;
   color: var(--md-sys-color-on-surface);
   text-align: start;
@@ -1213,7 +1217,7 @@
   gap: 4px;
   height: 40px;
   padding: 0 12px 0 8px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   list-style: none;
   cursor: pointer;
   color: var(--md-sys-color-on-surface-variant);
@@ -1239,7 +1243,7 @@
 }
 .ai-topic {
   padding: 16px 16px 12px 20px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased);
   background: var(--row-unread);
 }
 .ai-topic__title {
@@ -1270,7 +1274,7 @@
   padding: 8px 12px;
   margin-inline-start: -12px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   background: none;
   color: var(--md-sys-color-on-surface);
   text-align: start;
@@ -1316,7 +1320,11 @@
   .gemini-turn--model,
   .gemini-summary,
   .gemini-answer {
-    animation: fade-in 150ms linear;
+    animation: fade-in var(--md-sys-motion-effects-fast);
+  }
+  .hmw[data-starting-style],
+  .hmw[data-ending-style] {
+    transform: none;
   }
   .gemini-summary__fold-wrap,
   .gemini-summary[data-folded] .gemini-summary__fold-wrap {

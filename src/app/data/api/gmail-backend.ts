@@ -327,21 +327,47 @@ export class GmailApiBackend implements MailBackend {
   }
 
   async modifyThreads(threadIds: string[], change: LabelChange): Promise<void> {
-    const body = { addLabelIds: change.add ?? [], removeLabelIds: change.remove ?? [] };
+    // Moving a snoozed thread back to the inbox by hand ends the snooze, as localSnooze does; otherwise it still wakes later.
+    const ending = change.add?.includes('INBOX') ? await this.snoozedAmong(threadIds) : [];
+    const snoozeLabel = ending.length ? await this.helperLabelId('snoozed', false) : undefined;
+    const remove = change.remove ?? [];
+    const body = { addLabelIds: change.add ?? [], removeLabelIds: snoozeLabel && !remove.includes(snoozeLabel) ? [...remove, snoozeLabel] : remove };
     if (!body.addLabelIds.length && !body.removeLabelIds.length) return;
     await this.perThread(threadIds, (id) => ({ method: 'POST', path: `/gmail/v1/users/me/threads/${enc(id)}/modify`, body }));
+    if (ending.length) await this.forgetSnoozes(ending).catch(() => {});
   }
 
   async trashThreads(threadIds: string[]): Promise<void> {
     await this.perThread(threadIds, (id) => ({ method: 'POST', path: `/gmail/v1/users/me/threads/${enc(id)}/trash` }));
+    // A trashed thread's snooze ends, or its wake-up would put it back in the inbox from Trash. The trash already
+    // happened, so a hiccup here mustn't report it as failed; the worst case is a stale snooze entry.
+    try {
+      const ending = await this.snoozedAmong(threadIds);
+      if (!ending.length) return;
+      await this.forgetSnoozes(ending);
+      const label = await this.helperLabelId('snoozed', false);
+      if (label) await this.perThread(ending, (id) => ({ method: 'POST', path: `/gmail/v1/users/me/threads/${enc(id)}/modify`, body: { addLabelIds: [], removeLabelIds: [label] } }));
+    } catch {
+      // See above.
+    }
   }
 
   async untrashThreads(threadIds: string[]): Promise<void> {
     await this.perThread(threadIds, (id) => ({ method: 'POST', path: `/gmail/v1/users/me/threads/${enc(id)}/untrash` }));
   }
 
-  deleteThreadsForever(threadIds: string[]): Promise<void> {
-    return this.perThread(threadIds, (id) => ({ method: 'DELETE', path: `/gmail/v1/users/me/threads/${enc(id)}` }));
+  async deleteThreadsForever(threadIds: string[]): Promise<void> {
+    await this.perThread(threadIds, (id) => ({ method: 'DELETE', path: `/gmail/v1/users/me/threads/${enc(id)}` }));
+    await this.forgetSnoozes(threadIds).catch(() => {});
+  }
+
+  private async snoozedAmong(threadIds: string[]): Promise<string[]> {
+    const map = (await this.storage.get<Record<string, number>>(SNOOZE_STORAGE_KEY)) ?? {};
+    return threadIds.filter((id) => map[id] !== undefined);
+  }
+
+  private async forgetSnoozes(threadIds: string[]): Promise<void> {
+    await updateKey<Record<string, number>>(this.storage, SNOOZE_STORAGE_KEY, (map = {}) => withoutKeys(map, threadIds));
   }
 
   /** A direct request for a single id, a batch for more. */

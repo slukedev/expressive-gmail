@@ -4,7 +4,6 @@ import type { Message, Thread } from '../data/types';
 import { openUrl } from '../lib/host';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { snack } from '../ui/Snackbar';
 import { local, useLocal } from '../state/local';
 import { rawId } from '../data/accounts/ids';
 import { useMe } from '../data/hooks';
@@ -45,10 +44,8 @@ export function PhishingBanner({ message }: { message: Message }) {
         <Button
           variant="filled"
           size="xs"
-          onClick={() => {
-            void mail.spam([message.threadId]);
-            snack('Reported as phishing and moved to Spam');
-          }}
+          // mail.spam answers with its own snackbar (with Undo) once the move lands, or says it failed.
+          onClick={() => void mail.spam([message.threadId])}
         >
           Report phishing
         </Button>
