@@ -83,7 +83,7 @@ describe('when Gmail turns out not to have it', () => {
     expect(queryClient.getQueryState(geminiKeys.status)?.isInvalidated).toBe(true);
   });
 
-  it('a source with no Gemini at all (the Gmail API) reads as off, without asking it', async () => {
+  it('a source with no Gemini at all reads as off, without asking it', async () => {
     setBackend({} as MailBackend);
     expect(await readGeminiStatus()).toEqual(API);
   });

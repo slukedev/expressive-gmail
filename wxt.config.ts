@@ -1,7 +1,6 @@
 import { defineConfig } from "wxt";
 
-// Firefox add-on id. It also fixes the OAuth redirect hash in docs/gmail-api-setup.md,
-// and it can never change once the add-on is published on Firefox Add-ons.
+// Firefox add-on id. It can never change once the add-on is published on Firefox Add-ons.
 const geckoId = "expressive-gmail@sluke.dev";
 
 // One codebase, three browsers. Always build MV3 (`--mv3`): WXT would otherwise
@@ -47,13 +46,14 @@ export default defineConfig({
 		// a "Read your browsing history" install warning. Safari keeps it for its URL filter.
 		permissions: [
 			"storage",
+			// Only to clear the alarm the removed Gmail API source left behind (src/entrypoints/background.ts).
 			"alarms",
 			// Phones ask mail.google.com for desktop Gmail (src/shared/mobile.ts). Uses the host
 			// permissions below, so it adds no install warning.
 			"declarativeNetRequestWithHostAccess",
 			...(browser === "safari"
 				? ["tabs", "scripting", "webRequest"]
-				: ["identity", "notifications"]),
+				: ["notifications"]),
 		],
 		host_permissions: [
 			"https://mail.google.com/*",
@@ -61,8 +61,6 @@ export default defineConfig({
 			"https://accounts.google.com/*",
 			// Account photos that only load signed in (lh3.google.com/u/N/...).
 			"https://lh3.google.com/*",
-			"https://gmail.googleapis.com/*",
-			"https://people.googleapis.com/*",
 			"https://*.googleusercontent.com/*",
 			// Google's favicon service, for brand logos in avatars.
 			"https://*.gstatic.com/*",

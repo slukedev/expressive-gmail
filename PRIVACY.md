@@ -2,18 +2,15 @@
 
 Expressive Gmail is a browser extension that redraws Gmail on `mail.google.com`. It has no server, and its developer never receives your data.
 
-Last updated: November 16, 2026.
+Last updated: December 11, 2026.
 
 ## What it reads
 
-To show your mail, the extension reads the Gmail account you're signed in to in that browser: messages, labels, contacts' names and photos, and the settings that change how Gmail behaves. It does this one of two ways, chosen in Settings > Connection:
-
-- **Your Gmail session** (default). The extension calls the same Google endpoints Gmail's own page uses, with the session you're already signed in with.
-- **Gmail API** (optional). You sign in with Google through the browser and the extension calls the official Gmail and People APIs with an OAuth client ID you create yourself.
+To show your mail, the extension reads the Gmail account you're signed in to in that browser: messages, labels, contacts' names and photos, and the settings that change how Gmail behaves. It does this by calling the same Google endpoints Gmail's own page uses, with the session you're already signed in with.
 
 ## Where it goes
 
-Your mail and account data go only to Google: `mail.google.com`, `accounts.google.com`, `peoplestack-pa.clients6.google.com` (contact suggestions and photos, as Gmail's own compose asks for them), `gmail.googleapis.com`, `people.googleapis.com`, `oauth2.googleapis.com` (signing out of the Gmail API connection), `googleusercontent.com`, `lh3.google.com` and `gstatic.com`.
+Your mail and account data go only to Google: `mail.google.com`, `accounts.google.com`, `peoplestack-pa.clients6.google.com` (contact suggestions and photos, as Gmail's own compose asks for them), `googleusercontent.com`, `lh3.google.com` and `gstatic.com`.
 
 On a phone, requests to `mail.google.com` name the browser as its desktop version (as "Request desktop website" does), so Gmail serves the page the extension works with. Nothing else about the requests changes, and other sites are left alone.
 
@@ -31,7 +28,7 @@ These stay in your browser's extension storage, on this device only:
 - Your settings, theme and layout choices.
 - Notes, templates, pins, follow-up reminders, Reply later and dismissed suggestions.
 - A small cache of your first inbox page so Gmail opens fast, and cached contact photos.
-- Session tokens copied from Gmail's own requests (session mode) or a short-lived access token (Gmail API mode, cleared when the browser quits).
+- Session tokens copied from Gmail's own requests.
 - A picture you choose for At a glance, if you add one.
 
 Your interface size is also kept in `mail.google.com`'s own site storage in this browser, so a new Gmail tab opens at that size.
@@ -47,10 +44,6 @@ Package tracking, verification codes, invites, bills and the other smart cards a
 If your Google account includes Gemini in Gmail, the extension can use it: summaries, Help me write, Proofread, suggested replies, answers to questions about your mail and AI Inbox. It does this through Gmail's own page and your own account, the same way Gmail does when you use Gemini there, so Google's Gemini terms for your account apply. The extension never sends your mail to any other AI service. Turn it off under Settings > Gemini, and nothing more goes to Gemini from the extension.
 
 Some things you click open another site in a new tab, the same way Gmail does: links in messages; from **Track package**, the tracking link in the email, the carrier's tracking page (UPS, USPS, FedEx or DHL) or a Google search for the tracking number; Google Calendar from **Add to Google Calendar**, and Google Translate (with the message text in the address) from **Translate**.
-
-## Google API Services
-
-When you use the Gmail API connection, Expressive Gmail's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. Data from Google APIs is used only to show and manage your own mail in the extension's interface, is never transferred to anyone, is never used for ads, and is never read by a person.
 
 ## Children
 

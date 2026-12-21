@@ -29,7 +29,6 @@ body:
       description: Settings > Connection
       options:
         - Gmail session (default)
-        - Gmail API
         - Demo mailbox
     validations:
       required: true

@@ -20,7 +20,6 @@ darkQuery.addEventListener('change', applyScheme);
 
 const SOURCES: Record<string, string> = {
   session: 'Using your Gmail session',
-  api: 'Using the Gmail API',
   // Release builds have no demo; a saved choice of it uses the session.
   demo: import.meta.env.DEV ? 'Showing the demo mailbox' : 'Using your Gmail session',
 };

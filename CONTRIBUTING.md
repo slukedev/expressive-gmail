@@ -28,7 +28,7 @@ npx playwright install chromium webkit firefox
 
 The demo mailbox (`src/app/data/demo/`) is a synthetic inbox with fictional people and companies. Unit tests, end-to-end tests and screenshots all run against it.
 
-Never point automated tests, scripts or screenshot tools at a real Gmail account, yours or anyone else's. Session backend tests use recorded fixtures in `tests/session/fixtures/`; Gmail API tests use a fake `fetch`. If you need a new Gmail response shape, write a synthetic fixture and strip every real address, name and token from anything you capture by hand.
+Never point automated tests, scripts or screenshot tools at a real Gmail account, yours or anyone else's. Session backend tests use recorded fixtures in `tests/session/fixtures/`. If you need a new Gmail response shape, write a synthetic fixture and strip every real address, name and token from anything you capture by hand.
 
 Demo content stays fictional: `example.com` and `example.org` addresses, invented brands, no real people or companies.
 
@@ -70,7 +70,7 @@ For visual changes, `node scripts/capture.mjs <dir> [filter]` screenshots the ma
 
 ## How the code is laid out
 
-- All three browsers build from one codebase. Always build with `--mv3` (the npm scripts already do). Safari has no main-world content scripts and no `identity` API, so check Safari whenever you touch an entrypoint or sign-in.
+- All three browsers build from one codebase. Always build with `--mv3` (the npm scripts already do). Safari has no main-world content scripts, so check Safari whenever you touch an entrypoint.
 - Every mail source implements `src/app/data/backend.ts`. UI code never imports a backend directly: it calls `backend()` from `src/app/data/client.ts` and checks `capabilities` before offering a feature.
 - Ids in the UI look like `<account key>~<id>` because All inboxes and circles run on a merged backend (`src/app/data/accounts/ids.ts`). Anything stored per thread in the browser (pins, notes, reminders, dismissed nudges) is keyed by `rawId()`. "Me" can be several addresses, so use `useMe()` or `isMe()` instead of comparing with `account.email`.
 - Mutations go through `mail.*` in `src/app/data/actions.ts`, which gives them optimistic updates, undo and error snackbars.

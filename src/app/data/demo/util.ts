@@ -125,7 +125,7 @@ export function utf8(s: string): Uint8Array {
 }
 
 /** Standard (not url-safe). Works without Buffer. */
-export { bytesToBase64 as toBase64, base64ToBytes as fromBase64 } from '../api/base64';
+export { bytesToBase64 as toBase64, base64ToBytes as fromBase64 } from '../../../shared/base64';
 
 export function svgDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/\s{2,}/g, ' '))}`;

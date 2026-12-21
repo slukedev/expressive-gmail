@@ -62,7 +62,7 @@ export interface DemoBackendOptions {
   writeLagMs?: number;
   /** Like the session backend. */
   noDeleteForever?: boolean;
-  /** Like the Gmail API source (`?schedule=off`). */
+  /** A mailbox that can't schedule sends (`?schedule=off`). */
   noSchedule?: boolean;
   /** Like the session source (`?labels=readonly`). */
   noLabelEdit?: boolean;

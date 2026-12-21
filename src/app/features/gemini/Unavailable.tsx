@@ -1,7 +1,6 @@
 import type { GeminiStatus } from '../../data/gemini';
 import { openUrl } from '../../lib/host';
 import { useAccount } from '../../data/hooks';
-import { useUi } from '../../state/ui';
 import { Button } from '../../ui/Button';
 import { EmptyArt } from '../../ui/EmptyArt';
 
@@ -33,13 +32,9 @@ export function GeminiUnavailable({ status, compact }: { status: GeminiStatus | 
       ),
     },
     connection: {
-      title: 'Gemini needs your Gmail session',
-      body: 'The Gmail API connection can’t reach Gemini. Switch to “Your Gmail session” to use it here.',
-      action: (
-        <Button variant="tonal" icon="sync" onClick={() => useUi.getState().set({ settingsSection: 'connection' })}>
-          Change connection
-        </Button>
-      ),
+      title: 'Gemini isn’t reachable here',
+      body: 'This mailbox has no Gmail page to reach Gemini through. Open the account in Gmail to use it there.',
+      action: null,
     },
     page: {
       title: 'Gemini didn’t answer',

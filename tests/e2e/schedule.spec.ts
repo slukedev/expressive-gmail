@@ -154,7 +154,7 @@ test.describe('a picked time', () => {
 });
 
 test.describe('where scheduling is off', () => {
-  // Like the Gmail API source, whose public API can't schedule.
+  // A source that can't schedule sends.
   test.use({ query: 'latency=0&schedule=off' });
 
   test('the menu hides Schedule send and says what it needs', async ({ mail, page }) => {

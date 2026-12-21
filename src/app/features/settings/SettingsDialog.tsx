@@ -29,7 +29,6 @@ import { Diagnostics } from '../../ui/Diagnostics';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { applyPictureColors, usePictureChoice } from '../wallpaper/colors';
 import { keyLabel } from '../../ui/keys';
-import { reducedMotion } from '../../ui/motion';
 import { useHeld } from '../../lib/useHeld';
 import { SidebarSettings } from './SidebarSettings';
 import { UiScaleChoice } from './UiScaleChoice';
@@ -68,8 +67,8 @@ const SECTION_INDEX: Record<string, { description: string; keywords: string }> =
   templates: { description: 'Replies you insert with a /shortcut while typing', keywords: 'template canned response snippet shortcut signature' },
   signatures: { description: 'Signatures for new mail and replies, and which address uses which', keywords: 'signature sign off footer sender from default' },
   connection: import.meta.env.DEV
-    ? { description: 'Where your mail comes from: your Gmail session, the Gmail API or the demo mailbox', keywords: 'source backend api oauth session demo sign in diagnostics' }
-    : { description: 'Where your mail comes from: your Gmail session or the Gmail API', keywords: 'source backend api oauth session sign in diagnostics' },
+    ? { description: 'Where your mail comes from: your Gmail session or the demo mailbox', keywords: 'source backend session demo diagnostics' }
+    : { description: 'Where your mail comes from, and diagnostics', keywords: 'source backend session diagnostics' },
 };
 
 /** Lowercased; empty when not searching. */
@@ -992,12 +991,6 @@ function TemplatesSettings({ fromDraft }: { fromDraft?: string }) {
   );
 }
 
-/** The preview, a plain page, shows the option. */
-function hasSignInApi() {
-  if (import.meta.env.BROWSER === 'safari') return false;
-  const ext = (globalThis as { browser?: { runtime?: { id?: string }; identity?: unknown } }).browser;
-  return !ext?.runtime?.id || !!ext.identity;
-}
 
 /** The installed app. Each row shows only where this browser offers it. */
 function AppSettings() {
@@ -1059,82 +1052,44 @@ function AppSettings() {
 }
 
 function Connection() {
-  const s = useSettings((x) => x);
   const kind = useBackendKind();
-  const [clientId, setClientId] = useState(s.oauthClientId);
-  const [busy, setBusy] = useState(false);
-  const connect = async () => {
-    setBusy(true);
-    try {
-      const api = await import('../../data/api');
-      await api.setClientId(clientId);
-      await api.signIn();
-      updateSettings({ oauthClientId: clientId, backend: 'api' });
-      snack('Connected with the Gmail API');
-    } catch (err) {
-      snack(err instanceof Error ? err.message : "Couldn't sign in with Google. Try again.", { state: 'error', action: { label: 'Try again', onClick: () => void connect() } });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const apiRef = useRef<HTMLDivElement>(null);
   const options: { value: Settings['backend']; title: string; text: string; icon: IconName }[] = [
-    { value: 'session', title: 'Your Gmail session', text: 'Works right away with the account you’re signed in to. Uses Gmail’s own internal connection, which Google can change without notice.', icon: 'mail' },
-    // Safari and Firefox for Android have no extension sign-in API, so the Gmail API can't connect there.
-    ...(!hasSignInApi()
-      ? []
-      : [{ value: 'api' as const, title: 'Gmail API', text: 'Google’s official API. Needs a free Google Cloud client ID and a one-time sign-in. Most reliable for labels, filters and drafts.', icon: 'lock' as IconName }]),
+    { value: 'session', title: 'Your Gmail session', text: 'Works with the accounts you’re signed in to. Uses Gmail’s own internal connection, which Google can change without notice.', icon: 'mail' },
     ...(import.meta.env.DEV ? [{ value: 'demo' as const, title: 'Demo mailbox', text: 'A made-up inbox to try everything without touching your mail.', icon: 'science' as IconName }] : []),
   ];
   return (
     <div className="settings-group">
-      <div className="choice-cards" role="radiogroup" aria-label="Where your mail comes from">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            // What's connected now, not the saved choice: the two differ while a source can't start.
-            aria-checked={kind === o.value}
-            className={cx('choice-card', kind === o.value && 'choice-card--selected')}
-            onClick={() => {
-              if (o.value !== 'api') return updateSettings({ backend: o.value });
-              apiRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
-              apiRef.current?.querySelector('input')?.focus({ preventScroll: true });
-            }}
-          >
-            <Icon name={o.icon} size={24} className="choice-card__icon" />
-            <span className="choice-card__text">
-              <span className="md-title-medium">
-                {o.title}
-                {kind === o.value && <span className="choice-card__badge md-label-medium">In use</span>}
+      {/* Release builds have one source, so there's nothing to choose. */}
+      <div className="choice-cards" role={options.length > 1 ? 'radiogroup' : undefined} aria-label="Where your mail comes from">
+        {options.map((o) => {
+          const body = (
+            <>
+              <Icon name={o.icon} size={24} className="choice-card__icon" />
+              <span className="choice-card__text">
+                <span className="md-title-medium">
+                  {o.title}
+                  {kind === o.value && <span className="choice-card__badge md-label-medium">In use</span>}
+                </span>
+                <span className="md-body-medium choice-card__desc">{o.text}</span>
               </span>
-              <span className="md-body-medium choice-card__desc">{o.text}</span>
-            </span>
-          </button>
-        ))}
+            </>
+          );
+          if (options.length === 1) return <div key={o.value} className="choice-card">{body}</div>;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              // What's connected now, not the saved choice: the two differ while a source can't start.
+              aria-checked={kind === o.value}
+              className={cx('choice-card', kind === o.value && 'choice-card--selected')}
+              onClick={() => updateSettings({ backend: o.value })}
+            >
+              {body}
+            </button>
+          );
+        })}
       </div>
-      {options.some((o) => o.value === 'api') && (
-        <>
-          <h3 className="md-label-large settings-subhead">Set up the Gmail API</h3>
-          <div className="api-setup" ref={apiRef}>
-            <p className="md-body-medium api-setup__text">Create a Web application client in Google Cloud Console, paste its ID here, then sign in once.</p>
-            <TextField label="OAuth client ID" value={clientId} onChange={(e) => setClientId(e.target.value.trim())} supporting="Looks like 1234-abcd.apps.googleusercontent.com" />
-            <div className="settings-actions">
-              <Button variant="text" icon="open_in_new" onClick={() => openUrl('https://console.cloud.google.com/apis/credentials')}>
-                Open Cloud Console
-              </Button>
-              <Button
-                variant="filled"
-                disabled={!clientId || busy}
-                onClick={() => void connect()}
-              >
-                Sign in with Google
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
       <Diagnostics />
     </div>
   );
@@ -1148,7 +1103,7 @@ function geminiState(status: GeminiStatus | undefined): string {
   return {
     plan: 'Not available on this account.',
     'smart-features': 'Turn on smart features in Gmail to use it.',
-    connection: 'The Gmail API connection can’t reach Gemini. It works with “Your Gmail session”.',
+    connection: 'Not reachable from this mailbox.',
     page: status.detail ?? 'Gmail’s page didn’t show Gemini the way this app expects.',
   }[status.block];
 }

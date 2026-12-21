@@ -4,7 +4,7 @@ Read README.md first. PRODUCT.md holds product truth, DESIGN.md the visual syste
 
 ## Rules
 
-- One codebase for Chrome, Firefox and Safari, desktop and phone (Firefox for Android, Safari on iOS via `npm run safari:ios`). Always build with `--mv3`. Safari has no main-world content scripts and no identity API, and neither has Firefox for Android; check both when touching entrypoints or auth. Phones load desktop Gmail through `src/shared/mobile.ts`; `node scripts/smoke-extension.mjs --phone` checks that path.
+- One codebase for Chrome, Firefox and Safari, desktop and phone (Firefox for Android, Safari on iOS via `npm run safari:ios`). Always build with `--mv3`. Safari has no main-world content scripts; check Safari and Firefox for Android when touching entrypoints. Phones load desktop Gmail through `src/shared/mobile.ts`; `node scripts/smoke-extension.mjs --phone` checks that path.
 - Every mail source implements `src/app/data/backend.ts`. UI code never imports a backend directly; it goes through `backend()` in `src/app/data/client.ts`, and gates features on `capabilities`.
 - All inboxes and circles run on a merged backend whose ids are `<account key>~<id>` (`src/app/data/accounts/ids.ts`). Anything kept in this browser per thread (pins, notes, reminders, dismissed nudges) is keyed by `rawId()`; never compare a stored id with a list id directly. "Me" is a set of addresses: use `useMe()` / `isMe()`, not `account.email`.
 - The installed app's APIs (manifest, install, badge, `mailto:`, launches) belong to the top page: `src/shared/pwa-host.ts` in the content script owns them, and the frame asks through `src/app/lib/appHost.ts`. `preview/frame.html?app=install|standalone` fakes that page for tests.

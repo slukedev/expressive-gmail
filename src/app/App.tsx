@@ -54,7 +54,7 @@ export function App() {
     if (!loaded) return;
     let cancelled = false;
     setBoot({ status: 'loading' });
-    createBackend(backendChoice, useSettingsStore.getState().settings)
+    createBackend(backendChoice)
       .then(async ({ home, directory }) => {
         if (cancelled) return;
         // The shell's first frame waits for its fonts.

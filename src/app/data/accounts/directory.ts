@@ -39,7 +39,7 @@ export function accountInfo(a: { email: string; name?: string; photoUrl?: string
   };
 }
 
-/** Gmail API mode, a brand new demo account. */
+/** One mailbox on its own, such as a brand new demo account. */
 export function singleAccountDirectory(home: MailBackend): AccountDirectory {
   return {
     async list() {

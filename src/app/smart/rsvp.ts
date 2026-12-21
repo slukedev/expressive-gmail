@@ -1,6 +1,6 @@
 import { backend, keys, queryClient } from '../data/client';
 import { splitId } from '../data/accounts/ids';
-import { bytesToBase64, utf8Encode } from '../data/api/base64';
+import { bytesToBase64, utf8Encode } from '../../shared/base64';
 import { myAddresses } from '../data/hooks';
 import type { Account, Address } from '../data/types';
 import { isMe } from '../lib/format';
