@@ -138,6 +138,36 @@ describe('withLocalSnooze', () => {
     await backend.trashThreads([id]);
     expect(await ids(backend, 'in:snoozed')).not.toContain(id);
   });
+
+  it('undoing a trash snoozes the thread again, until the same time', async () => {
+    await backend.snoozeThreads([id], NOW + HOUR);
+    await backend.trashThreads([id]);
+    await backend.untrashThreads([id]);
+    expect(await ids(backend, 'in:inbox')).not.toContain(id);
+    expect((await backend.getThread(id)).snoozedUntil).toBe(NOW + HOUR);
+
+    vi.setSystemTime(NOW + HOUR);
+    await backend.pollChanges();
+    expect(await ids(backend, 'in:inbox')).toContain(id);
+  });
+
+  it('a thread deleted forever or moved to the inbox from Trash keeps no snooze to come back to', async () => {
+    const [other] = (await ids(inner, 'in:inbox')).filter((t) => t !== id);
+    await backend.snoozeThreads([id, other!], NOW + HOUR);
+    await backend.trashThreads([id, other!]);
+    await backend.modifyThreads([id], { add: ['INBOX'] });
+    await backend.untrashThreads([id]);
+    expect((await backend.getThread(id)).snoozedUntil).toBeUndefined();
+    await backend.deleteThreadsForever([other!]);
+    expect(await ids(backend, 'in:snoozed')).not.toContain(other);
+  });
+
+  it('untrashing a thread that was never snoozed leaves it where Gmail puts it', async () => {
+    await backend.trashThreads([id]);
+    await backend.untrashThreads([id]);
+    expect((await backend.getThread(id)).snoozedUntil).toBeUndefined();
+    expect(await ids(backend, 'in:inbox')).toContain(id);
+  });
 });
 
 describe('withLocalSnooze wake-ups', () => {

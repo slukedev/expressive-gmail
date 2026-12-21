@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { backend, keys, queryClient } from '../../data/client';
+import { backend } from '../../data/client';
+import { mail } from '../../data/actions';
 import { Button, IconButton } from '../../ui/Button';
-import { snack } from '../../ui/Snackbar';
 import { Select } from '../../ui/Select';
 import { Checkbox } from '../../ui/Checkbox';
 import { TextField } from '../../ui/TextField';
@@ -35,7 +35,7 @@ export function AdvancedSearchPanel({ onClose, onSearch, initialFrom }: { onClos
   const ref = useRef<HTMLFormElement>(null);
   const set = <K extends keyof AdvancedSearch>(k: K, v: AdvancedSearch[K]) => setA((x) => ({ ...x, [k]: v }));
   const query = buildAdvancedQuery(a);
-  const canFilter = !!backend().createFilter && (a.from || a.to || a.subject || a.words);
+  const canFilter = backend().capabilities.filters && !!backend().createFilter && (a.from || a.to || a.subject || a.words);
 
   // Through a ref: the search bar passes a new function every render, and re-running the effects below would pull focus back to the first field mid-typing.
   const close = useRef(onClose);
@@ -56,17 +56,14 @@ export function AdvancedSearchPanel({ onClose, onSearch, initialFrom }: { onClos
   }, []);
 
   const createFilter = async () => {
-    try {
-      await backend().createFilter!({
+    const made = await mail.createFilter(
+      {
         criteria: { from: a.from || undefined, to: a.to || undefined, subject: a.subject || undefined, query: a.words || undefined, negatedQuery: a.without || undefined, hasAttachment: a.hasAttachment || undefined },
         action: { removeLabelIds: ['INBOX'] },
-      });
-      void queryClient.invalidateQueries({ queryKey: keys.allThreads });
-      snack('Filter created: matching mail skips the inbox');
-      onClose();
-    } catch (err) {
-      snack(err instanceof Error ? err.message : "Couldn't create the filter.");
-    }
+      },
+      'Filter created: matching mail skips the inbox',
+    );
+    if (made) onClose();
   };
 
   return (

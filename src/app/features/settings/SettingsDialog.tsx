@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { backend, keys, queryClient } from '../../data/client';
+import { mail } from '../../data/actions';
 import { useLabels } from '../../data/hooks';
 import { useBackendKind, useCapabilities } from '../../data/useBackendKind';
 import type { Label } from '../../data/types';
@@ -827,14 +827,7 @@ function LabelsSettings() {
             <Switch
               checked={!l.hidden}
               label={`Show “${l.name}” in the menu`}
-              onCheckedChange={async (show) => {
-                try {
-                  await backend().updateLabel(l.id, { hidden: !show });
-                  void queryClient.invalidateQueries({ queryKey: keys.labels });
-                } catch {
-                  snack("Couldn't update the label.");
-                }
-              }}
+              onCheckedChange={(show) => void mail.updateLabel(l, { hidden: !show })}
             />
             <IconButton icon="edit" label={`Edit ${l.name}`} size="xs" onClick={() => setEditing({ open: true, label: l })} />
             <IconButton icon="delete" label={`Delete ${l.name}`} size="xs" onClick={() => setDeleting(l)} />
@@ -858,17 +851,11 @@ function LabelsSettings() {
             </Button>
             <Button
               variant="text"
-              onClick={async () => {
+              onClick={() => {
                 const l = deleting;
                 if (!l) return;
                 setDeleting(null);
-                try {
-                  await backend().deleteLabel(l.id);
-                  void queryClient.invalidateQueries({ queryKey: keys.labels });
-                  snack(`Label "${l.name}" deleted`);
-                } catch {
-                  snack("Couldn't delete the label.");
-                }
+                void mail.deleteLabel(l);
               }}
             >
               Delete

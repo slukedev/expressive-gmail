@@ -4,7 +4,7 @@ import type { Me } from '../lib/format';
 import { Icon, type IconName } from '../ui/Icon';
 import { analyzeRow, packageLabel, type RowSmart } from './extract';
 import { recordForThread, useThreadPackageStatus } from './trackingStore';
-import { rsvp } from './rsvp';
+import { canRsvp, rsvp } from './rsvp';
 import { openTracking } from './actions';
 import { ConnectedButtonGroup } from '../ui/ButtonGroup';
 import { SwapIcon, SwapText, useCopy } from '../ui/feedback';
@@ -98,7 +98,7 @@ export function RowSmartChips({ smart, thread }: { smart: RowSmart; thread: Thre
       </CopyChip>
     );
   }
-  if (smart.kind === 'invite') {
+  if (smart.kind === 'invite' && canRsvp(thread.id)) {
     return (
       <InviteChips threadId={thread.id} />
     );
@@ -145,6 +145,7 @@ function InviteChips({ threadId }: { threadId: string }) {
     <span className="smart-chips" onClick={stop}>
       <ConnectedButtonGroup
         label="Reply to invitation"
+        selectOnFocus={false}
         size="xs"
         value={answer as Rsvp}
         onChange={(value) => {
