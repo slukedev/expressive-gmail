@@ -7,13 +7,14 @@ import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 
 export const SCHEDULED: View = { kind: 'folder', folder: 'scheduled' };
+export const SCHEDULED_QUERY = 'in:scheduled';
 const SHOWN = 3;
 
 /** Soonest first, at the top of the inbox. */
 export function ScheduledSoon() {
   const me = useMe();
   // The Scheduled folder's own list, so sending, cancelling and editing keep it current.
-  const list = useThreadList(SCHEDULED, 'in:scheduled');
+  const list = useThreadList(SCHEDULED, SCHEDULED_QUERY);
   const now = Date.now();
   const upcoming = (list.data?.pages.flatMap((p) => p.threads) ?? [])
     .filter((t) => t.scheduledFor && t.scheduledFor > now && !t.labelIds.includes('TRASH'))

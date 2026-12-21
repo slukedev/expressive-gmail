@@ -8,9 +8,12 @@ import { local, useLocal } from '../state/local';
 import { Avatar } from '../ui/Avatar';
 import { IconButton } from '../ui/Button';
 
+/** Read ahead by an account switch too (warmFor). */
+export const SENT_NUDGES_LIST = { q: 'in:sent older_than:3d newer_than:14d', pageSize: 30 };
+
 export const sentNudgesQuery = queryOptions({
   queryKey: ['sent-nudges'],
-  queryFn: () => backend().listThreads({ q: 'in:sent older_than:3d newer_than:14d', pageSize: 30 }),
+  queryFn: () => backend().listThreads(SENT_NUDGES_LIST),
   staleTime: 5 * 60_000,
 });
 

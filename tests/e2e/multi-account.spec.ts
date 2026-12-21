@@ -64,6 +64,12 @@ test('an action in All inboxes lands in the account that owns the conversation',
   await expect.poll(() => mail.inboxUnread()).toBeGreaterThan(0);
   const mainUnread = await mail.inboxUnread();
   await pick(page, /^All inboxes/);
+  // Scheduled and the follow-up nudges land with the rows, not a moment later pushing them out from under the pointer.
+  const top = () => mail.row(STUDIO_THREAD).evaluate((el) => (el as HTMLElement).offsetTop);
+  const first = await top();
+  await expect(page.locator('.scheduled-soon')).toBeVisible();
+  await expect(page.locator('.nudges:not(.scheduled-soon)')).toBeVisible();
+  expect(await top()).toBe(first);
   await mail.hoverAction(STUDIO_THREAD, 'Archive');
   await expect(mail.snackbar).toContainText('Conversation archived');
   await expect(mail.row(STUDIO_THREAD)).toHaveCount(0);

@@ -13,6 +13,9 @@ import {
   type Warm,
 } from '../../data/accounts/store';
 import { viewQuery } from '../../data/views';
+import { keys } from '../../data/client';
+import { SCHEDULED, SCHEDULED_QUERY } from '../../smart/ScheduledSoon';
+import { SENT_NUDGES_LIST, sentNudgesQuery } from '../../smart/SentNudges';
 import { filteredQuery, getListFilters } from '../list/filters';
 import { getRoute, navigate } from '../../router/useRoute';
 import { hostDiag, openAccountInTab } from '../../lib/host';
@@ -43,10 +46,23 @@ function viewAfterSwitch(view: View): View {
   return view.kind === 'label' || view.kind === 'split' ? { kind: 'folder', folder: 'inbox' } : view;
 }
 
-/** So the switch can read the new shell's list ahead. */
+/** So the switch can read the new shell's list ahead, with what the inbox shows above its rows (ListPane's asides). */
 export function warmFor(view: View): Warm {
   const settings = useSettingsStore.getState().settings;
-  return { view, q: filteredQuery(viewQuery(view, settings), getListFilters(view)), pageSize: settings.pageSize };
+  const filters = getListFilters(view);
+  const { pageSize } = settings;
+  const isInbox = (view.kind === 'folder' && view.folder === 'inbox') || (view.kind === 'category' && view.category === 'primary');
+  const also: Warm['also'] =
+    isInbox && !filters.length
+      ? [
+          {
+            key: keys.threads(SCHEDULED_QUERY, SCHEDULED),
+            read: async (b) => ({ pages: [await b.listThreads({ q: SCHEDULED_QUERY, pageSize })], pageParams: [undefined] }),
+          },
+          { key: sentNudgesQuery.queryKey, read: (b) => b.listThreads(SENT_NUDGES_LIST) },
+        ]
+      : undefined;
+  return { view, q: filteredQuery(viewQuery(view, settings), filters), pageSize, also };
 }
 
 /** Saves every unsent message to Drafts in its own account, then closes it. */

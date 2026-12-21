@@ -34,7 +34,7 @@ import { usePullToRefresh } from './usePullToRefresh';
 import { useRowHover } from './rowHover';
 import { keys, listDrawn, queryClient } from '../../data/client';
 import { Icon } from '../../ui/Icon';
-import { SCHEDULED, ScheduledSoon } from '../../smart/ScheduledSoon';
+import { SCHEDULED, SCHEDULED_QUERY, ScheduledSoon } from '../../smart/ScheduledSoon';
 import { SentNudges, sentNudgesQuery } from '../../smart/SentNudges';
 import { ReplyLaterEmpty, ReplyLaterStack } from '../replylater/ReplyLaterStack';
 import { useAside, visibleItems } from '../replylater/store';
@@ -229,7 +229,7 @@ export function ListPane({ split }: { split: boolean }) {
 
   // A cold start (no cached inbox) also waits for what sits above the rows, so Scheduled and Follow-ups don't land later and push every row down. Not for long.
   const asides = isInbox && !filters.length;
-  const scheduledList = useThreadList(SCHEDULED, 'in:scheduled', asides);
+  const scheduledList = useThreadList(SCHEDULED, SCHEDULED_QUERY, asides);
   const nudgesList = useQuery({ ...sentNudgesQuery, enabled: asides });
   const { isPending: accountPending } = useAccount();
   const [cold] = useState(() => list.isPending);

@@ -200,6 +200,8 @@ export interface Warm {
   view: View;
   q: string;
   pageSize: number;
+  /** Whatever else the view draws above its rows, so it lands with them instead of pushing them down a moment later. */
+  also?: { key: readonly unknown[]; read: (backend: MailBackend) => Promise<unknown> }[];
 }
 
 const WARM_TIMEOUT_MS = 6_000;
@@ -210,11 +212,12 @@ let swaps = 0;
 async function swapBackend(backend: MailBackend, warm?: Warm): Promise<boolean> {
   // Switches overlap (narrow to one account, then pick a circle before it lands): the last asked wins.
   const swap = ++swaps;
-  const [, account, labels, page] = await Promise.all([
+  const [, account, labels, page, also] = await Promise.all([
     prepareBackend(backend),
     warm ? withTimeout(backend.getAccount(), WARM_TIMEOUT_MS) : undefined,
     warm ? withTimeout(backend.listLabels(), WARM_TIMEOUT_MS) : undefined,
     warm ? withTimeout(backend.listThreads({ q: warm.q, pageSize: warm.pageSize }), WARM_TIMEOUT_MS) : undefined,
+    Promise.all((warm?.also ?? []).map((a) => withTimeout(a.read(backend), WARM_TIMEOUT_MS))),
   ]);
   if (swap !== swaps) return false;
   setBackend(backend);
@@ -227,6 +230,7 @@ async function swapBackend(backend: MailBackend, warm?: Warm): Promise<boolean> 
   seed(keys.account, account);
   seed(keys.labels, labels);
   if (warm && page) seed(keys.threads(warm.q, warm.view), { pages: [page], pageParams: [undefined] });
+  warm?.also?.forEach((a, i) => seed(a.key, also[i]));
   return true;
 }
 
