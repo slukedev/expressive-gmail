@@ -10,9 +10,9 @@ export function printThread(thread: Pick<Thread, 'subject' | 'messages'>, me?: s
   if (!w) return;
   // Printing never loads what the reading pane blocked.
   const { externalImages, blockTrackers } = useSettingsStore.getState().settings;
-  const { trustedImageSenders } = useLocal.getState();
+  const { showImagesFrom } = useLocal.getState();
   const loads = (m: Message) =>
-    !m.labelIds.includes('SPAM') && (externalImages === 'always' || trustedImageSenders.includes(m.from.email.toLowerCase()));
+    !m.labelIds.includes('SPAM') && (externalImages === 'always' || showImagesFrom.includes(m.from.email.toLowerCase()));
   const printed = thread.messages.filter((m) => !m.isDraft && (!only || m.id === only));
   // One policy covers the page, so a thread that mixes trusted and blocked senders allows only the trusted ones' pictures, by address.
   const remote = printed.every(loads);

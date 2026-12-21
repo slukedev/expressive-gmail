@@ -79,9 +79,10 @@ export function AdvancedSearchPanel({ onClose, onSearch, initialFrom }: { onClos
         if (query) onSearch(query);
       }}
       onKeyDown={(e) => {
-        e.stopPropagation();
         // Escape inside an open menu or date picker closes only that, even one whose focus hasn't moved in yet.
         const layerOpen = !!document.querySelector('.m3-datepicker, .m3-menu-positioner');
+        // That layer listens on the document, so an Escape still on this form has to reach it.
+        if (!(e.key === 'Escape' && layerOpen)) e.stopPropagation();
         if (e.key === 'Escape' && !layerOpen && ref.current?.contains(e.target as Node)) onClose();
       }}
     >

@@ -18,8 +18,12 @@ test.describe('reload with a slow backend', () => {
 
     const subject = (await mail.rows.first().locator('[data-row-index]').getAttribute('aria-label'))!;
     const row = page.getByLabel(subject, { exact: true });
-    await mail.rows.first().hover();
-    await mail.rows.first().getByRole('button', { name: 'Archive', exact: true }).click();
+    // The refresh can land between the hover and the click and move the rows, so both are tried again together.
+    const item = mail.rows.filter({ has: row });
+    await expect(async () => {
+      await item.hover();
+      await item.getByRole('button', { name: 'Archive', exact: true }).click({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(row).toHaveCount(0);
 
     // Fresh data arrives, the archive goes through, and the row stays gone.

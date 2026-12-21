@@ -47,7 +47,7 @@ export const MessageCard = memo(function MessageCard({ message, threadId, expand
   const fromMe = isMe(message.from.email, mine);
   const name = displayName(message.from, mine);
   const externalImages = useSettings((s) => s.externalImages);
-  const trusted = useLocal((s) => s.trustedImageSenders.includes(message.from.email.toLowerCase()));
+  const trusted = useLocal((s) => s.showImagesFrom.includes(message.from.email.toLowerCase()));
   const [showImages, setShowImages] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [unsubscribing, setUnsubscribing] = useState(false);
